@@ -1,9 +1,34 @@
 # Changelog
 
+## 2.5.6
+
+- Faster start: the TMDB refresh no longer blocks Home Assistant startup. It
+  runs in the background after start, with up to 5 parallel requests, and
+  writes the storage once per refresh instead of once per show (#5).
+
 ## 2.5.5
 
 - Added French translation for the card and for the setup and options dialogs,
   based on the French translation contributed to HA MoviesDB by @Glin76.
+
+## 2.5.4
+
+- Person filter: selecting several people now shows only shows tagged with all
+  of them (AND).
+
+## 2.5.3
+
+- Tag shows for people: choose up to 4 Home Assistant persons in the
+  integration options. Their avatars appear on each poster (grey = not tagged,
+  colored = tagged, click to toggle) and in the detail view; shown only when
+  more than one person is selected. An avatar row above the lists filters by
+  person. New `persons` sensor attribute and `ha_seriesdb.set_persons` service.
+- Column switcher above the lists (Auto, 1, 2, 3), remembered per browser.
+  1 column is a list view with poster and description. The card option
+  `columns` sets the default.
+- Card option `poster_size` (`small`, `medium`, `large`).
+- Larger poster in the detail view; click a poster (detail view or 1-column
+  list) to open it full size.
 
 ## 2.5.2
 

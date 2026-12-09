@@ -440,7 +440,7 @@ const STYLES = `
        (flex-Schrumpfen dank min-height:0 weiter unten) - die Karte füllt
        dann exakt die zugewiesene Zelle aus, wie bei anderen Standard-Karten
        üblich. */
-    max-height: 520px;
+    max-height: max(520px, calc(100dvh - 280px));
     overflow-y: auto;
     padding: 16px 20px 20px 20px;
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.8
+
+- The card now uses the available window height instead of stopping at a fixed
+  520 px, so there is no empty space below it (#3).
+
 ## 2.5.7
 
 - New card option `show_header` (also a switch in the card editor): hides the

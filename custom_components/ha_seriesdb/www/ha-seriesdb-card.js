@@ -68,6 +68,8 @@ const TRANSLATIONS = {
     poster_size_large: "Groß",
     poster_enlarge: "Poster vergrößern",
     columns_label: "Spalten",
+    show_header_label: "Titelzeile (Logo und Name) anzeigen",
+    clear_input: "Eingabe löschen",
     columns_auto: "Auto",
     data_source: "Datenquelle: themoviedb.org (kostenlose API)",
     searching: "Suche läuft …",
@@ -141,6 +143,8 @@ const TRANSLATIONS = {
     poster_size_large: "Large",
     poster_enlarge: "Enlarge poster",
     columns_label: "Columns",
+    show_header_label: "Show title bar (logo and name)",
+    clear_input: "Clear input",
     columns_auto: "Auto",
     data_source: "Data source: themoviedb.org (free API)",
     searching: "Searching …",
@@ -214,6 +218,8 @@ const TRANSLATIONS = {
     poster_size_large: "Grande",
     poster_enlarge: "Agrandir l'affiche",
     columns_label: "Colonnes",
+    show_header_label: "Afficher la barre de titre (logo et nom)",
+    clear_input: "Effacer la saisie",
     columns_auto: "Auto",
     data_source: "Source: themoviedb.org (API gratuite)",
     searching: "Recherche …",
@@ -522,6 +528,37 @@ const STYLES = `
     border-radius: 10px;
     padding: 8px 10px;
   }
+
+  .poster-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px dashed var(--tmdb-border);
+    color: var(--tmdb-text-muted);
+  }
+  .poster-missing svg { width: 40%; max-width: 48px; height: auto; opacity: 0.6; }
+
+  .input-wrap { position: relative; flex: 1; display: flex; }
+  .input-wrap input[type="text"] { padding-right: 34px; }
+  .input-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tmdb-text-muted);
+    font-size: 18px;
+    line-height: 24px;
+    cursor: pointer;
+  }
+  .input-clear[hidden] { display: none; }
+  .input-clear:hover { color: var(--tmdb-text); background: var(--tmdb-border); }
 
   .poster {
     width: 42px;
@@ -1244,7 +1281,7 @@ class HaSeriesDbCard extends HTMLElement {
     // einzigen, atomaren Austausch.
     const card = this._el("div", "card");
     card.appendChild(this._renderHeader());
-    card.appendChild(this._el("div", "sprocket-rule"));
+    if (this._config.show_header !== false) card.appendChild(this._el("div", "sprocket-rule"));
 
     const body = this._el("div", "body");
     if (this._error) {
@@ -1327,6 +1364,7 @@ class HaSeriesDbCard extends HTMLElement {
   _renderHeader() {
     const wrap = this._el("div");
     const header = this._el("div", "header");
+    const showHeader = this._config.show_header !== false;
     const titleRow = this._el("div", "header-title");
     const icon = document.createElement("img");
     icon.src = `/${DOMAIN}/ha-seriesdb-icon.png`;
@@ -1336,7 +1374,7 @@ class HaSeriesDbCard extends HTMLElement {
     h1.textContent = "HA SeriesDB";
     titleRow.appendChild(h1);
     header.appendChild(titleRow);
-    wrap.appendChild(header);
+    if (showHeader) wrap.appendChild(header);
 
     if (!this._selectedSeriesId) {
       const withCount = (label, n) => `${label}${n ? " (" + n + ")" : ""}`;
@@ -1511,7 +1549,12 @@ class HaSeriesDbCard extends HTMLElement {
         this._listFilter = e.target.value;
         this._render();
       });
-      row.appendChild(input);
+      row.appendChild(
+        this._clearableInput(input, () => {
+          this._listFilter = "";
+          this._render();
+        })
+      );
       wrap.appendChild(row);
     }
 
@@ -1568,10 +1611,7 @@ class HaSeriesDbCard extends HTMLElement {
       cardEl.addEventListener("click", () => this._openSeries(s.series_id));
 
       const posterWrap = this._el("div", "poster-wrap");
-      const img = document.createElement("img");
-      img.className = "poster";
-      img.loading = "lazy";
-      if (s.image) img.src = s.image;
+      const img = this._posterEl(s.image);
       posterWrap.appendChild(img);
       if (columns === "1" && s.image) {
         // Listenansicht: Klick auf das Poster vergrößert es, der Rest der Kachel öffnet die Details
@@ -1652,7 +1692,14 @@ class HaSeriesDbCard extends HTMLElement {
         }
       }, 500);
     });
-    row.appendChild(input);
+    row.appendChild(
+      this._clearableInput(input, () => {
+        clearTimeout(this._searchDebounce);
+        this._searchQuery = "";
+        this._searchResults = null;
+        this._render();
+      })
+    );
     wrap.appendChild(row);
 
     const hint = this._el("div", "hint");
@@ -1680,10 +1727,7 @@ class HaSeriesDbCard extends HTMLElement {
     const list = this._el("div", "result-list");
     for (const r of this._searchResults) {
       const row2 = this._el("div", "result-row");
-      const img = document.createElement("img");
-      img.className = "poster";
-      img.loading = "lazy";
-      if (r.image) img.src = r.image;
+      const img = this._posterEl(r.image);
       row2.appendChild(img);
 
       const info = this._el("div", "result-info");
@@ -1732,10 +1776,8 @@ class HaSeriesDbCard extends HTMLElement {
 
     const d = this._detail;
     const header = this._el("div", "detail-header");
-    const img = document.createElement("img");
-    img.className = "poster";
+    const img = this._posterEl(d.image);
     if (d.image) {
-      img.src = d.image;
       img.title = this._t("poster_enlarge");
       img.addEventListener("click", () => this._setPosterOverlay(d.image));
     }
@@ -2015,6 +2057,46 @@ class HaSeriesDbCard extends HTMLElement {
     return wrap;
   }
 
+  // Platzhalter, wenn TMDB kein Poster liefert (sonst bliebe ein leeres Feld)
+  _posterEl(image) {
+    if (image) {
+      const img = document.createElement("img");
+      img.className = "poster";
+      img.loading = "lazy";
+      img.src = image;
+      return img;
+    }
+    const ph = this._el("div", "poster poster-missing");
+    ph.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/>' +
+      '<path d="m10 13 4 2.5-4 2.5z"/></svg>';
+    return ph;
+  }
+
+  // Eingabefeld mit "x"-Button zum Leeren (nur sichtbar, wenn Text drin steht)
+  _clearableInput(input, onClear) {
+    const wrap = this._el("div", "input-wrap");
+    wrap.appendChild(input);
+    {
+      const btn = this._el("button", "input-clear");
+      btn.type = "button";
+      btn.textContent = "×";
+      btn.title = this._t("clear_input");
+      btn.setAttribute("aria-label", this._t("clear_input"));
+      // Fokus im Eingabefeld behalten (Re-Render stellt ihn wieder her)
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", onClear);
+      btn.hidden = !input.value;
+      input.addEventListener("input", () => {
+        btn.hidden = !input.value;
+      });
+      wrap.appendChild(btn);
+    }
+    return wrap;
+  }
+
   _el(tag, className) {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -2044,6 +2126,11 @@ class HaSeriesDbCardEditor extends HTMLElement {
     root.querySelector("p").textContent = translate(lang, "editor_text");
     for (const label of root.querySelectorAll("label")) {
       const key = label.dataset.key;
+      if (key === "show_header") {
+        label.querySelector("span").textContent = translate(lang, "show_header_label");
+        label.querySelector("input").checked = this._config.show_header !== false;
+        continue;
+      }
       label.firstChild.textContent = translate(lang, `${key}_label`) + " ";
       const select = label.querySelector("select");
       for (const option of select.options) {
@@ -2080,11 +2167,21 @@ class HaSeriesDbCardEditor extends HTMLElement {
       <label data-key="columns">x <select>
         ${COLUMN_CHOICES.map((c) => `<option value="${c}"></option>`).join("")}
       </select></label>
+      <label data-key="show_header" class="check"><input type="checkbox"> <span></span></label>
       <label data-key="poster_size">x <select>
         ${Object.keys(POSTER_SIZES).map((c) => `<option value="${c}"></option>`).join("")}
       </select></label>
     `;
-    for (const label of root.querySelectorAll("label")) {
+    root.querySelector('label[data-key="show_header"] input').addEventListener("change", (e) => {
+      const config = { ...this._config };
+      if (e.target.checked) delete config.show_header;
+      else config.show_header = false;
+      this._config = config;
+      this.dispatchEvent(
+        new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true })
+      );
+    });
+    for (const label of root.querySelectorAll("label:not(.check)")) {
       const key = label.dataset.key;
       label.querySelector("select").addEventListener("change", (e) => {
         const config = { ...this._config };

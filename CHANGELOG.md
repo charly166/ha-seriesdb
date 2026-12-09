@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.7
+
+- New card option `show_header` (also a switch in the card editor): hides the
+  title bar with logo and name; the tabs stay (#2).
+- The list filter and the search field have an "x" button to clear them (#4).
+- Shows without a poster get a placeholder image in the list, in search
+  results and in the detail view (#6).
+
 ## 2.5.6
 
 - Faster start: the TMDB refresh no longer blocks Home Assistant startup. It

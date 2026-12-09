@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.start import async_at_started
 
 from .api import TMDBAuthError, TMDBClient, TMDBError, tmdb_language
 from .const import (
@@ -70,7 +71,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     region = entry.options.get(CONF_REGION, DEFAULT_REGION)
     coordinator = TMDBCoordinator(hass, client, store, region)
-    await coordinator.async_config_entry_first_refresh()
+    # Gespeicherte Daten sind sofort nutzbar. Der Abgleich mit TMDB dauert bei
+    # vielen Serien lange und läuft deshalb nach dem Start im Hintergrund,
+    # statt den Start von Home Assistant zu blockieren.
+    coordinator.data = {}
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
@@ -96,6 +100,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.async_create_task(LovelaceResourceRegistration(hass).async_register())
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def _initial_refresh(_hass: HomeAssistant) -> None:
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh(), f"{DOMAIN}_initial_refresh"
+        )
+
+    entry.async_on_unload(async_at_started(hass, _initial_refresh))
     return True
 
 

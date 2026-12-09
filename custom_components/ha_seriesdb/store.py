@@ -59,7 +59,9 @@ class TMDBStore:
 
     # -- Serien verwalten ----------------------------------------------
 
-    async def async_add_series(self, series_id: str, info: dict[str, Any]) -> None:
+    async def async_add_series(
+        self, series_id: str, info: dict[str, Any], save: bool = True
+    ) -> None:
         series_id = str(series_id)
         existing = self._data["series"].get(series_id, {})
         self._data["series"][series_id] = {
@@ -77,7 +79,8 @@ class TMDBStore:
             "persons": existing.get("persons", []),
             "watch_providers": existing.get("watch_providers"),
         }
-        await self._async_save()
+        if save:
+            await self._async_save()
 
     async def async_remove_series(self, series_id: str) -> None:
         self._data["series"].pop(str(series_id), None)
@@ -95,7 +98,13 @@ class TMDBStore:
             if not series.get("archived", False)
         ]
 
-    async def async_update_episodes(self, series_id: str, episodes: list[dict[str, Any]]) -> None:
+    async def async_save(self) -> None:
+        """Schreibt den Speicher sofort (z.B. nach einem Abgleich mit save=False)."""
+        await self._async_save()
+
+    async def async_update_episodes(
+        self, series_id: str, episodes: list[dict[str, Any]], save: bool = True
+    ) -> None:
         """Aktualisiert die bekannten Episoden einer Serie, ohne den Sehstatus zu verlieren."""
         series_id = str(series_id)
         series = self._data["series"].get(series_id)
@@ -107,7 +116,8 @@ class TMDBStore:
         series["watched"] = {
             ep_id: ts for ep_id, ts in series["watched"].items() if ep_id in episodes_by_id
         }
-        await self._async_save()
+        if save:
+            await self._async_save()
 
     # -- Sehstatus -------------------------------------------------------
 
@@ -185,7 +195,9 @@ class TMDBStore:
 
     # -- Streaming-Verfügbarkeit -------------------------------------------
 
-    async def async_update_watch_providers(self, series_id: str, providers: dict[str, Any]) -> None:
+    async def async_update_watch_providers(
+        self, series_id: str, providers: dict[str, Any], save: bool = True
+    ) -> None:
         series = self._data["series"].get(str(series_id))
         if series is None:
             return
@@ -199,4 +211,5 @@ class TMDBStore:
             "link": providers.get("link", ""),
             "fetched_at": _now(),
         }
-        await self._async_save()
+        if save:
+            await self._async_save()

@@ -51,6 +51,9 @@ STORAGE_KEY = f"{DOMAIN}_data"
 
 UPDATE_INTERVAL_HOURS = 12
 
+# So viele TMDB-Anfragen laufen beim Abgleich gleichzeitig (TMDB erlaubt deutlich mehr).
+REFRESH_CONCURRENCY = 5
+
 SIGNAL_SERIES_ADDED = f"{DOMAIN}_series_added"
 SIGNAL_SERIES_REMOVED = f"{DOMAIN}_series_removed"
 SIGNAL_SERIES_UPDATED = f"{DOMAIN}_series_updated"

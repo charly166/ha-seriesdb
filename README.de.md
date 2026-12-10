@@ -317,11 +317,13 @@ automation:
 ### Fertige Blueprints (ohne YAML)
 
 Statt die Automationen von Hand zu schreiben, kannst du ein Blueprint
-importieren und nur wenige Felder ausfüllen (die Aktionen, zum Beispiel eine
-Benachrichtigung, den Nachrichtentext, optional eine Person und ob archivierte
-Serien mitzählen). Auf den Knopf klicken, den Import in Home Assistant
-bestätigen und danach unter Einstellungen → Automationen & Szenen → Blueprints
-eine Automation daraus erstellen.
+importieren. Es schickt eine Benachrichtigung, du wählst nur, **wer sie
+bekommt** (ein Benachrichtigungsdienst oder dein Handy), und kannst auf Wunsch
+Text und Titel ändern, auf eine Person einschränken oder archivierte Serien
+mitzählen. Auf den Knopf klicken und den Import in Home Assistant bestätigen.
+Danach unter Einstellungen → Automationen & Szenen → Blueprints das importierte
+Blueprint öffnen, "Automation erstellen" wählen, das Benachrichtigungsziel
+auswählen und speichern.
 
 | Blueprint | Import |
 | --- | --- |

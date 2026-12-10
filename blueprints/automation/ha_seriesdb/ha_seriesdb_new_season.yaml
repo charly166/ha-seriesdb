@@ -1,33 +1,40 @@
 blueprint:
   name: "HA SeriesDB: New season announced"
   description: >-
-    Run actions when TMDB lists a new season for any tracked show.
-    Works for every tracked entry, no ID needed. In the actions you can use
-    the variables `name`, `persons`, `season_number`, `first_air_date` and the full `trigger.event.data`.
+    Sends a notification when TMDB lists a new season for any tracked show.
+    Works for every tracked entry, no ID needed.
   domain: automation
   author: charly166
   homeassistant:
     min_version: "2024.10.0"
   source_url: https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_new_season.yaml
   input:
-    actions:
-      name: Actions
-      description: >-
-        What to do, for example send a notification. The variable `message`
-        holds a ready-made text.
+    notify_target:
+      name: Send notification to
+      description: The device or notification service that should receive the message.
       selector:
-        action: {}
+        entity:
+          domain: notify
+          multiple: true
     message:
-      name: Message
-      description: Text for the variable `message` (templates are allowed).
+      name: Message text
+      description: >-
+        The text of the notification. Available placeholders: `name`, `season_number`, `first_air_date`.
+        The default text is fine for most people.
       default: "{{ name }}: season {{ season_number }} announced{{ ', starting ' ~ first_air_date if first_air_date not in ('', 'None') else '' }}."
       selector:
-        template: {}
+        text:
+          multiline: true
+    notification_title:
+      name: Title
+      default: "HA SeriesDB"
+      selector:
+        text: {}
     person:
       name: Only for this person (optional)
       description: >-
-        Only react to entries tagged for this person. Leave empty to react to
-        all entries.
+        Only notify for entries tagged for this person. Leave empty to be
+        notified for all entries.
       default: ""
       selector:
         entity:
@@ -49,6 +56,7 @@ triggers:
 variables:
   person_filter: !input person
   include_archived: !input include_archived
+  notification_title: !input notification_title
   name: "{{ trigger.event.data.name }}"
   persons: "{{ trigger.event.data.persons }}"
   season_number: "{{ trigger.event.data.season_number }}"
@@ -63,4 +71,10 @@ conditions:
     value_template: >-
       {{ include_archived or not trigger.event.data.archived }}
 
-actions: !input actions
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_target
+    data:
+      title: "{{ notification_title }}"
+      message: "{{ message }}"

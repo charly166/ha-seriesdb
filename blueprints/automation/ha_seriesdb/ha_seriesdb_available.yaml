@@ -1,33 +1,40 @@
 blueprint:
   name: "HA SeriesDB: Show on my streaming service"
   description: >-
-    Run actions when a tracked show becomes available with one of your own streaming providers.
-    Works for every tracked entry, no ID needed. In the actions you can use
-    the variables `name`, `persons`, `providers` and the full `trigger.event.data`.
+    Sends a notification when a tracked show becomes available with one of your own streaming providers (set them under Settings → Devices & services → HA SeriesDB → Configure).
+    Works for every tracked entry, no ID needed.
   domain: automation
   author: charly166
   homeassistant:
     min_version: "2024.10.0"
   source_url: https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_available.yaml
   input:
-    actions:
-      name: Actions
-      description: >-
-        What to do, for example send a notification. The variable `message`
-        holds a ready-made text.
+    notify_target:
+      name: Send notification to
+      description: The device or notification service that should receive the message.
       selector:
-        action: {}
+        entity:
+          domain: notify
+          multiple: true
     message:
-      name: Message
-      description: Text for the variable `message` (templates are allowed).
+      name: Message text
+      description: >-
+        The text of the notification. Available placeholders: `name`, `providers`.
+        The default text is fine for most people.
       default: "{{ name }} is now on {{ providers | join(', ') }}."
       selector:
-        template: {}
+        text:
+          multiline: true
+    notification_title:
+      name: Title
+      default: "HA SeriesDB"
+      selector:
+        text: {}
     person:
       name: Only for this person (optional)
       description: >-
-        Only react to entries tagged for this person. Leave empty to react to
-        all entries.
+        Only notify for entries tagged for this person. Leave empty to be
+        notified for all entries.
       default: ""
       selector:
         entity:
@@ -49,6 +56,7 @@ triggers:
 variables:
   person_filter: !input person
   include_archived: !input include_archived
+  notification_title: !input notification_title
   name: "{{ trigger.event.data.name }}"
   persons: "{{ trigger.event.data.persons }}"
   providers: "{{ trigger.event.data.providers }}"
@@ -62,4 +70,10 @@ conditions:
     value_template: >-
       {{ include_archived or not trigger.event.data.archived }}
 
-actions: !input actions
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_target
+    data:
+      title: "{{ notification_title }}"
+      message: "{{ message }}"

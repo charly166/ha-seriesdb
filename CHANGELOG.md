@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.23
+
+- The blueprints are simpler: you pick the notification target (a `notify` entity, for example your phone) and the blueprint sends the message with `notify.send_message`. The separate "Actions" field is gone, the text and the title have defaults. Re-import the blueprints from the README buttons; automations created from the first version need to be created again.
+
 ## 2.5.22
 
 - The blueprint files are now named `ha_seriesdb_*.yaml`, so that the blueprints of HA SeriesDB and HA MoviesDB no longer overwrite each other when both are imported (both had an `available.yaml`). They also declare a minimum Home Assistant version (2024.10) and an author. Import them again from the README buttons.

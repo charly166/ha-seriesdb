@@ -47,7 +47,7 @@
       },
       "export": {
         "title": "Exporter mes données",
-        "description": "Vos données ({count} séries : épisodes vus, statut d'archive et étiquettes de personnes) sont exportées dans un fichier JSON.\n\n[Télécharger le fichier d'export]({url})\n\nLe lien ne fonctionne qu'une fois et expire après 5 minutes. Cliquez d'abord dessus, puis fermez cette fenêtre."
+        "description": "Vos données ({count} séries : épisodes vus, statut d'archive et étiquettes de personnes) sont exportées dans un fichier JSON.\n\n<a href=\"{url}\" target=\"_blank\">Télécharger le fichier d'export</a>\n\nLe lien est valable 5 minutes et s'ouvre dans un nouvel onglet."
       },
       "import_data": {
         "title": "Importer des données",

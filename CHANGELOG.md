@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.16
+
+- Fix: the export download link in the settings dialog did nothing (Home Assistant treated it as a page inside the app). It now opens in a new tab and downloads the file. The link stays valid for five minutes instead of working only once.
+
 ## 2.5.15
 
 - New: export and import of your data, in the integration settings (Settings ->

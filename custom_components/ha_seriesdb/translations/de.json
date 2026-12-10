@@ -47,7 +47,7 @@
       },
       "export": {
         "title": "Meine Daten exportieren",
-        "description": "Deine Daten ({count} Serien: gesehene Episoden, Archiv-Status und Personen-Tags) werden als JSON-Datei exportiert.\n\n[Exportdatei herunterladen]({url})\n\nDer Link funktioniert nur einmal und läuft nach 5 Minuten ab. Klicke ihn zuerst an und schließe dann diesen Dialog."
+        "description": "Deine Daten ({count} Serien: gesehene Episoden, Archiv-Status und Personen-Tags) werden als JSON-Datei exportiert.\n\n<a href=\"{url}\" target=\"_blank\">Exportdatei herunterladen</a>\n\nDer Link ist 5 Minuten gültig und öffnet sich in einem neuen Tab."
       },
       "import_data": {
         "title": "Daten importieren",

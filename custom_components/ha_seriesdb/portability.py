@@ -39,7 +39,7 @@ EXPORT_FORMAT = "ha_seriesdb_export"
 EXPORT_VERSION = 1
 
 # Der Download-Link wird im Einstellungsdialog erzeugt: ein Zufallswert, der nur
-# einmal und nur kurz gilt. So liegt keine Datei öffentlich im www-Ordner.
+# kurz gilt. So liegt keine Datei öffentlich im www-Ordner.
 TOKEN_LIFETIME_SECONDS = 300
 _TOKENS_KEY = f"{DOMAIN}_export_tokens"
 
@@ -71,7 +71,7 @@ def build_export(store) -> dict[str, Any]:
 
 
 def create_export_token(hass: HomeAssistant) -> str:
-    """Erzeugt einen einmaligen, kurz gültigen Download-Token."""
+    """Erzeugt einen kurz gültigen Download-Token."""
     tokens: dict[str, float] = hass.data.setdefault(_TOKENS_KEY, {})
     now = time.monotonic()
     for token, expires in list(tokens.items()):
@@ -82,14 +82,19 @@ def create_export_token(hass: HomeAssistant) -> str:
     return token
 
 
-def _consume_export_token(hass: HomeAssistant, token: str) -> bool:
+def _check_export_token(hass: HomeAssistant, token: str) -> bool:
+    """Prüft, ob der Token existiert und noch nicht abgelaufen ist.
+
+    Er wird bewusst nicht verbraucht: Ein abgebrochener oder doppelter Klick
+    soll den Link nicht unbrauchbar machen. Er läuft nach fünf Minuten ab.
+    """
     tokens: dict[str, float] = hass.data.get(_TOKENS_KEY, {})
-    expires = tokens.pop(token, None)
+    expires = tokens.get(token)
     return expires is not None and expires >= time.monotonic()
 
 
 class ExportView(HomeAssistantView):
-    """Liefert die Exportdatei aus - nur mit einem gültigen Einmal-Token."""
+    """Liefert die Exportdatei aus - nur mit einem gültigen, kurzlebigen Token."""
 
     url = f"/api/{DOMAIN}/export/{{token}}"
     name = f"api:{DOMAIN}:export"
@@ -101,7 +106,7 @@ class ExportView(HomeAssistantView):
         self._hass = hass
 
     async def get(self, request: web.Request, token: str) -> web.Response:
-        if not _consume_export_token(self._hass, token):
+        if not _check_export_token(self._hass, token):
             return self.json_message("Link abgelaufen oder ungültig.", HTTPStatus.NOT_FOUND)
         entry_data = next(iter(self._hass.data.get(DOMAIN, {}).values()), None)
         if not isinstance(entry_data, dict) or "store" not in entry_data:

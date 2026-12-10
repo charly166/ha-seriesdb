@@ -28,6 +28,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "HA SeriesDB",
+        "description": "What do you want to do?",
+        "menu_options": {
+          "settings": "Settings",
+          "export": "Export my data",
+          "import_data": "Import data"
+        }
+      },
+      "settings": {
         "title": "HA SeriesDB settings",
         "description": "Choose the region used for streaming availability, your own subscribed providers and up to 4 people the series can be tagged for. The people are shown on the posters only when more than one is selected. Changing the region takes full effect the next time you open this dialog.",
         "data": {
@@ -35,11 +44,23 @@
           "provider_ids": "My streaming providers",
           "person_ids": "People"
         }
+      },
+      "export": {
+        "title": "Export my data",
+        "description": "Your data ({count} shows: watched episodes, archive status and people tags) is exported as a JSON file.\n\n[Download export file]({url})\n\nThe link works once and expires after 5 minutes. Click it first, then close this dialog."
+      },
+      "import_data": {
+        "title": "Import data",
+        "description": "Select an export file created by HA SeriesDB. Shows, watched episodes and people tags are merged into your data, nothing is deleted. Show details are loaded from TMDB in the background; a notification reports the result.",
+        "data": {
+          "file": "Export file"
+        }
       }
     },
     "error": {
       "cannot_connect": "Could not load region/provider data from themoviedb.org, using a fallback list.",
-      "too_many_persons": "You can select at most 4 people."
+      "too_many_persons": "You can select at most 4 people.",
+      "invalid_file": "This file is not a valid HA SeriesDB export."
     }
   },
   "entity": {

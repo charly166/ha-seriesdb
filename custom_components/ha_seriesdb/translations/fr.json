@@ -28,6 +28,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "HA SeriesDB",
+        "description": "Que souhaitez-vous faire ?",
+        "menu_options": {
+          "settings": "Paramètres",
+          "export": "Exporter mes données",
+          "import_data": "Importer des données"
+        }
+      },
+      "settings": {
         "title": "Paramètres HA SeriesDB",
         "description": "Choisissez la région à utiliser pour la disponibilité du streaming, vos services souscrits et jusqu'à 4 personnes pour qui les séries pourront être taggées. Les personnes ne s’affichent sur les affiches que lorsque plusieurs d’entre elles sont sélectionnées. La modification de la région ne prend pleinement effet qu’à la prochaine ouverture de cette fenêtre de dialogue.",
         "data": {
@@ -35,11 +44,23 @@
           "provider_ids": "Mes services de streaming",
           "person_ids": "Personnes"
         }
+      },
+      "export": {
+        "title": "Exporter mes données",
+        "description": "Vos données ({count} séries : épisodes vus, statut d'archive et étiquettes de personnes) sont exportées dans un fichier JSON.\n\n[Télécharger le fichier d'export]({url})\n\nLe lien ne fonctionne qu'une fois et expire après 5 minutes. Cliquez d'abord dessus, puis fermez cette fenêtre."
+      },
+      "import_data": {
+        "title": "Importer des données",
+        "description": "Sélectionnez un fichier d'export créé par HA SeriesDB. Les séries, les épisodes vus et les étiquettes de personnes sont fusionnés avec vos données, rien n'est supprimé. Les détails des séries sont chargés depuis TMDB en arrière-plan ; une notification indique le résultat.",
+        "data": {
+          "file": "Fichier d'export"
+        }
       }
     },
     "error": {
       "cannot_connect": "Impossible de charger les données de région/fournisseur depuis themoviedb.org ; utilisation d’une liste de secours.",
-      "too_many_persons": "Vous ne pouvez sélectionner que 4 personnes au maximum."
+      "too_many_persons": "Vous ne pouvez sélectionner que 4 personnes au maximum.",
+      "invalid_file": "Ce fichier n'est pas un export HA SeriesDB valide."
     }
   },
   "entity": {

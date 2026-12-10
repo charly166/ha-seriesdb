@@ -44,6 +44,7 @@ from .const import (
 )
 from .coordinator import TMDBCoordinator
 from .frontend import LovelaceResourceRegistration
+from .portability import ExportView
 from .store import TMDBStore
 from .websocket_api import async_register_commands
 
@@ -90,6 +91,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if len(hass.data[DOMAIN]) == 1:
         async_register_commands(hass)
         await _async_register_static_files(hass)
+        hass.http.register_view(ExportView(hass))
         _async_register_services(hass)
         # Erst NACH dem Setup versuchen (Lovelace ist zu diesem Zeitpunkt in
         # aller Regel bereits verfügbar, egal ob beim initialen Einrichten

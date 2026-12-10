@@ -28,6 +28,15 @@
   "options": {
     "step": {
       "init": {
+        "title": "HA SeriesDB",
+        "description": "Was möchtest du tun?",
+        "menu_options": {
+          "settings": "Einstellungen",
+          "export": "Meine Daten exportieren",
+          "import_data": "Daten importieren"
+        }
+      },
+      "settings": {
         "title": "HA SeriesDB Einstellungen",
         "description": "Wähle die Region für die Streaming-Verfügbarkeit, deine eigenen Streamingdienste und bis zu 4 Personen, für die Serien vorgemerkt werden können. Die Personen erscheinen nur dann auf den Postern, wenn mehr als eine ausgewählt ist. Ein Regionswechsel wirkt sich vollständig erst beim nächsten Öffnen dieses Dialogs aus.",
         "data": {
@@ -35,11 +44,23 @@
           "provider_ids": "Meine Streamingdienste",
           "person_ids": "Personen"
         }
+      },
+      "export": {
+        "title": "Meine Daten exportieren",
+        "description": "Deine Daten ({count} Serien: gesehene Episoden, Archiv-Status und Personen-Tags) werden als JSON-Datei exportiert.\n\n[Exportdatei herunterladen]({url})\n\nDer Link funktioniert nur einmal und läuft nach 5 Minuten ab. Klicke ihn zuerst an und schließe dann diesen Dialog."
+      },
+      "import_data": {
+        "title": "Daten importieren",
+        "description": "Wähle eine mit HA SeriesDB erstellte Exportdatei. Serien, gesehene Episoden und Personen-Tags werden mit deinen Daten zusammengeführt, es wird nichts gelöscht. Die Seriendetails werden im Hintergrund von TMDB geladen; eine Benachrichtigung meldet das Ergebnis.",
+        "data": {
+          "file": "Exportdatei"
+        }
       }
     },
     "error": {
       "cannot_connect": "Konnte Regions-/Anbieterdaten nicht von themoviedb.org laden, nutze eine Fallback-Liste.",
-      "too_many_persons": "Es können höchstens 4 Personen gewählt werden."
+      "too_many_persons": "Es können höchstens 4 Personen gewählt werden.",
+      "invalid_file": "Diese Datei ist kein gültiger HA-SeriesDB-Export."
     }
   },
   "entity": {

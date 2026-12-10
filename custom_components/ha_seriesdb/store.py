@@ -133,6 +133,40 @@ class TMDBStore:
         if save:
             await self._async_save()
 
+    def merge_user_data(
+        self,
+        series_id: str,
+        *,
+        is_new: bool,
+        added_at: str | None,
+        archived: bool,
+        watched: dict[str, str | None],
+        persons: list[str],
+    ) -> int:
+        """Führt importierte Nutzerdaten in eine vorhandene Serie ein (ohne zu speichern).
+
+        Zusammenführen, nie überschreiben: Bei einer bereits vorhandenen Serie
+        bleiben Archiv-Status und Hinzufügedatum unverändert, gesehene Episoden
+        und Personen werden ergänzt. Gesehen-Markierungen für Episoden, die
+        TMDB hier nicht kennt, werden verworfen. Liefert die Zahl neu als
+        gesehen markierter Episoden.
+        """
+        series = self._data["series"].get(str(series_id))
+        if series is None:
+            return 0
+        if is_new:
+            if added_at:
+                series["added_at"] = added_at
+            series["archived"] = bool(archived)
+        marked = 0
+        for episode_id, timestamp in watched.items():
+            if episode_id in series["episodes"] and episode_id not in series["watched"]:
+                series["watched"][episode_id] = timestamp or _now()
+                marked += 1
+        if persons:
+            series["persons"] = list(dict.fromkeys([*series.get("persons", []), *persons]))
+        return marked
+
     async def async_save(self) -> None:
         """Schreibt den Speicher sofort (z.B. nach einem Abgleich mit save=False)."""
         await self._async_save()

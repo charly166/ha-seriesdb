@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.15
+
+- New: export and import of your data, in the integration settings (Settings ->
+  Devices & services -> HA SeriesDB -> Configure). The export is a small JSON
+  file with your tracked shows, watched episodes, archive status and people
+  tags. It contains no API key. The download link works once and expires after
+  five minutes.
+- The import merges and never deletes: missing shows are added, existing ones
+  get their watched episodes and people tags added. Show details are loaded
+  from TMDB in the background, and a notification reports the result. People
+  who are not selected on the target instance are skipped.
+- The settings dialog now opens with a menu (Settings, Export, Import).
+
 ## 2.5.14
 
 - The detail view now shows the show description (collapsed to four lines with

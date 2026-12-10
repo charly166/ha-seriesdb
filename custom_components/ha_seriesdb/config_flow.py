@@ -20,6 +20,11 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TMDBAuthError, TMDBClient, TMDBError
+from .portability import (
+    create_export_token,
+    read_upload,
+    async_import_items,
+)
 from .const import (
     CONF_API_KEY,
     CONF_PERSON_IDS,
@@ -123,6 +128,63 @@ class TMDBOptionsFlow(config_entries.OptionsFlow):
     """
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        """Menü: Einstellungen, Export, Import."""
+        return self.async_show_menu(
+            step_id="init", menu_options=["settings", "export", "import_data"]
+        )
+
+    async def async_step_export(self, user_input: dict[str, Any] | None = None):
+        """Zeigt einen kurzlebigen Download-Link für die Exportdatei."""
+        if user_input is not None:
+            # Nichts ändern, nur den Dialog schließen (kein Neuladen der Integration).
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
+
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        count = len(entry_data["store"].get_all_series()) if entry_data else 0
+        token = create_export_token(self.hass)
+        return self.async_show_form(
+            step_id="export",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "url": f"/api/{DOMAIN}/export/{token}",
+                "count": str(count),
+            },
+        )
+
+    async def async_step_import_data(self, user_input: dict[str, Any] | None = None):
+        """Nimmt eine Exportdatei entgegen und spielt sie im Hintergrund ein."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                items, invalid = await self.hass.async_add_executor_job(
+                    read_upload, self.hass, user_input["file"]
+                )
+            except (ValueError, OSError, UnicodeDecodeError):
+                errors["base"] = "invalid_file"
+            else:
+                # Der Abgleich mit TMDB dauert bei vielen Serien, daher im
+                # Hintergrund; das Ergebnis kommt als Benachrichtigung.
+                self.config_entry.async_create_background_task(
+                    self.hass,
+                    async_import_items(self.hass, self.config_entry, items, invalid),
+                    f"{DOMAIN}_import",
+                )
+                return self.async_create_entry(title="", data=dict(self.config_entry.options))
+
+        return self.async_show_form(
+            step_id="import_data",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("file"): selector.FileSelector(
+                        selector.FileSelectorConfig(accept=".json,application/json")
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None):
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -192,4 +254,4 @@ class TMDBOptionsFlow(config_entries.OptionsFlow):
             }
         )
 
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)

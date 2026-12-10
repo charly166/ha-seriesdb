@@ -24,6 +24,7 @@ from .const import (
     CARD_FILENAME,
     CARD_VERSION,
     CONF_API_KEY,
+    CONF_PROVIDER_IDS,
     CONF_REGION,
     DEFAULT_REGION,
     DOMAIN,
@@ -71,7 +72,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await store.async_load()
 
     region = entry.options.get(CONF_REGION, DEFAULT_REGION)
-    coordinator = TMDBCoordinator(hass, client, store, region)
+    coordinator = TMDBCoordinator(
+        hass,
+        client,
+        store,
+        region,
+        provider_ids=lambda: {int(p) for p in entry.options.get(CONF_PROVIDER_IDS, [])},
+    )
     # Gespeicherte Daten sind sofort nutzbar. Der Abgleich mit TMDB dauert bei
     # vielen Serien lange und läuft deshalb nach dem Start im Hintergrund,
     # statt den Start von Home Assistant zu blockieren.

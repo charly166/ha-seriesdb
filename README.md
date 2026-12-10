@@ -65,6 +65,10 @@ built on the same architecture, but for movies instead of TV shows.
   and `available_on` list of your own providers currently streaming it) for
   use in automations, e.g. "notify me when a show becomes available on
   Netflix"
+- **Events for automations**: `ha_seriesdb_new_episode`,
+  `ha_seriesdb_new_season`, `ha_seriesdb_canceled` and `ha_seriesdb_available`
+  fire for *any* tracked show, so one automation covers all of them, without
+  hard-coding a show (see [Automations for all shows](#automations-for-all-shows-events))
 - Services for automations: `add_series`, `remove_series`,
   `mark_episode_watched`, `mark_episode_unwatched`, `mark_watched_up_to`,
   `mark_season_watched`, `set_archived`, `set_persons`, `refresh`,
@@ -242,7 +246,129 @@ editor and delete the `grid_options:` line (or set `columns: 12`).
   back from archive" reverses it at any time.
 - **Remove a show**: in the detail view, next to the show info.
 
-## Automation example
+## Automations for all shows (events)
+
+HA SeriesDB fires an event whenever the background refresh with TMDB finds
+something new. Because the events are sent for **every** tracked show, you
+write one automation and do not need a show's entity or ID in it. The refresh
+runs shortly after Home Assistant has started and then every 12 hours (or when
+you call the `refresh` service).
+
+| Event | Fires when | Extra data |
+| --- | --- | --- |
+| `ha_seriesdb_new_episode` | an episode has aired (its air date has been reached) | `count`, `episodes` (list, at most 10), `latest`, `season_number`, `episode_number`, `aired` |
+| `ha_seriesdb_new_season` | TMDB lists a new season for a show (this is the announcement, which can be months before the premiere) | `season_number`, `seasons`, `first_air_date` |
+| `ha_seriesdb_canceled` | the show's status on TMDB changed to "Canceled" | `status`, `previous_status` |
+| `ha_seriesdb_available` | the show became available with one of **your own** streaming providers (subscription), see Settings → Configure | `providers` (the new ones), `available_on` (all of yours) |
+
+Every event also carries `series_id`, `name`, `entity_id` (the show's sensor),
+`archived` (true for shows in the archive) and `persons` (the Home Assistant
+persons the show is tagged for). A season that arrives in one go (for
+example eight episodes on the same day) produces **one** `new_episode` event
+with `count: 8`, not eight.
+
+Nothing is reported the first time a show is seen (when you add it, import
+it or update from an older version): that state is only remembered. If
+a show is already available when you add it, you will not be notified about
+that. The own providers are the ones you picked in the settings, so the
+`ha_seriesdb_available` event needs at least one selected.
+
+### Notify me about new seasons, for all shows
+
+```yaml
+automation:
+  - alias: "New season announced"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_new_season
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: >
+            {{ trigger.event.data.name }}: season
+            {{ trigger.event.data.season_number }} is announced{% if
+            trigger.event.data.first_air_date %}, starting
+            {{ trigger.event.data.first_air_date }}{% endif %}.
+```
+
+### Notify me when a show is cancelled, for all shows
+
+```yaml
+automation:
+  - alias: "Show cancelled"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_canceled
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: "{{ trigger.event.data.name }} has been cancelled."
+```
+
+### Notify me about new episodes, for all shows
+
+```yaml
+automation:
+  - alias: "New episode aired"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_new_episode
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: >
+            {{ trigger.event.data.name }}:
+            {% if trigger.event.data.count > 1 %}
+              {{ trigger.event.data.count }} new episodes
+            {% else %}
+              {{ trigger.event.data.latest }}
+            {% endif %}
+```
+
+### Notify me when a show arrives on one of my streaming services
+
+```yaml
+automation:
+  - alias: "Show now on my streaming service"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_available
+    action:
+      - service: notify.mobile_app_your_phone
+        data:
+          message: >
+            {{ trigger.event.data.name }} is now on
+            {{ trigger.event.data.providers | join(', ') }}.
+```
+
+### Only for a person, or skip the archive
+
+The events carry `persons` and `archived`, so a condition can narrow them
+down. For example, to tell only people who are tagged for the show, and
+to ignore shows you have already archived:
+
+```yaml
+automation:
+  - alias: "New season, only for shows tagged for Anna"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_new_season
+    condition:
+      - condition: template
+        value_template: >
+          {{ 'person.anna' in trigger.event.data.persons
+             and not trigger.event.data.archived }}
+    action:
+      - service: notify.mobile_app_annas_phone
+        data:
+          message: "{{ trigger.event.data.name }}: new season {{ trigger.event.data.season_number }}."
+```
+
+To see what is sent, open **Developer tools → Events**, enter
+one of the event names under "Listen to events" and start listening. Events appear after a refresh, but only when TMDB reports a change.
+
+## Automation example (one specific show)
+
 
 ```yaml
 automation:

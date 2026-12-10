@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.20
+
+- New: events for automations that work for *all* tracked shows, without
+  hard-coding a show: `ha_seriesdb_new_episode`, `ha_seriesdb_new_season`,
+  `ha_seriesdb_canceled` and `ha_seriesdb_available` (a show became available
+  with one of your own streaming providers). They fire when the background
+  refresh finds a change and carry the show's id, name, sensor, archive flag
+  and tagged persons. Nothing is reported the first time a show is seen (add,
+  import, update), so there are no false alerts after this update.
+- The README has ready-to-use examples for each event (#9).
+
 ## 2.5.19
 
 - Adding a show from its preview now returns to the search results automatically. The results stay in place and the show is marked as added, instead of the search being cleared.

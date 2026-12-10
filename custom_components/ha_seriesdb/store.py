@@ -98,6 +98,10 @@ class TMDBStore:
             "archived": existing.get("archived", False),
             "persons": existing.get("persons", []),
             "watch_providers": existing.get("watch_providers"),
+            # Fortschreibung für die Ereignisse (siehe events.py); fehlt der Wert,
+            # wird beim nächsten Abgleich nur der Stand gemerkt, nichts gemeldet.
+            "aired_seen": existing.get("aired_seen"),
+            "seasons_seen": existing.get("seasons_seen"),
         }
         if save:
             await self._async_save()

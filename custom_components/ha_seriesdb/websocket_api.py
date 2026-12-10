@@ -83,6 +83,56 @@ async def ws_search(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], {"results": results})
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/preview_series", vol.Required("series_id"): str}
+)
+@websocket_api.async_response
+async def ws_preview_series(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Liefert Details einer (noch nicht verfolgten) Serie für die Vorschau in der Suche.
+
+    Nichts wird gespeichert: Die Daten kommen direkt von TMDB, damit man eine
+    Serie anhand von Beschreibung, Bewertung, Genres und Streaming-Angebot
+    erkennen kann, bevor man sie hinzufügt.
+    """
+    entry_data = _get_entry_data(hass)
+    if entry_data is None:
+        connection.send_error(msg["id"], "not_configured", "Integration ist nicht eingerichtet.")
+        return
+    client = entry_data["client"]
+    series_id = msg["series_id"]
+    try:
+        info = await client.async_get_series(series_id)
+    except TMDBError as err:
+        connection.send_error(msg["id"], "tmdb_error", str(err))
+        return
+    region = entry_data["coordinator"].region
+    try:
+        providers = await client.async_get_watch_providers(series_id, region)
+        providers["region"] = region
+    except TMDBError as err:
+        # Das Streaming-Angebot ist eine Zusatzinfo: ohne sie wird die Vorschau trotzdem gezeigt.
+        _LOGGER.debug("Vorschau: Streaming-Angebot für %s nicht geladen: %s", series_id, err)
+        providers = {"region": region}
+    connection.send_result(
+        msg["id"],
+        {
+            "series_id": info["series_id"],
+            "name": info["name"],
+            "overview": info["overview"],
+            "image": info["image"],
+            "status": info["status"],
+            "network": info["network"],
+            "year": info["year"],
+            "genres": info["genres"],
+            "rating": info["rating"],
+            "votes": info["votes"],
+            "watch_providers": providers,
+        },
+    )
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list_tracked"})
 @websocket_api.async_response
 async def ws_list_tracked(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
@@ -383,6 +433,7 @@ async def ws_set_persons(hass: HomeAssistant, connection: websocket_api.ActiveCo
 def async_register_commands(hass: HomeAssistant) -> None:
     """Registriert alle WebSocket-Befehle (nur einmal global nötig)."""
     websocket_api.async_register_command(hass, ws_search)
+    websocket_api.async_register_command(hass, ws_preview_series)
     websocket_api.async_register_command(hass, ws_list_tracked)
     websocket_api.async_register_command(hass, ws_get_series)
     websocket_api.async_register_command(hass, ws_toggle_episode)

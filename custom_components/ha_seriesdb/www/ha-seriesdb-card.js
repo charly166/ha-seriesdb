@@ -592,6 +592,8 @@ const STYLES = `
   }
 
   .result-info { flex: 1; min-width: 0; }
+  .result-row .poster, .result-row .result-info { cursor: pointer; }
+  .result-row .result-info:hover .result-title { color: var(--tmdb-accent); }
   .result-title { font-weight: 600; font-size: 14px; }
   .result-meta { color: var(--tmdb-text-muted); font-size: 12px; margin-top: 2px; }
 
@@ -1011,6 +1013,7 @@ class HaSeriesDbCard extends HTMLElement {
     this._listFilter = "";
     this._selectedSeriesId = null;
     this._detail = null;
+    this._preview = null;
     this._settings = { region: "", providers: [], persons: [] };
     this._personFilter = [];
     this._posterOverlay = false;
@@ -1046,6 +1049,7 @@ class HaSeriesDbCard extends HTMLElement {
 
   _setActiveTab(tab) {
     this._activeTab = tab;
+    this._preview = null;
     try {
       window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
     } catch {
@@ -1252,6 +1256,7 @@ class HaSeriesDbCard extends HTMLElement {
         ? this._searchResults.find((r) => r.series_id === seriesId)
         : null;
       await this._hass.callWS({ type: `${DOMAIN}/add_series`, series_id: seriesId });
+      this._preview = null;
       await this._loadTracked();
       // Kurze Überblendung (Toast) anzeigen, bevor das Suchfeld geleert wird
       this._successMessage = this._t("added_toast", {
@@ -1950,6 +1955,7 @@ class HaSeriesDbCard extends HTMLElement {
   }
 
   _renderSearch() {
+    if (this._preview) return this._renderPreview();
     const wrap = this._el("div");
     const row = this._el("div", "search-row");
     const input = document.createElement("input");
@@ -2006,9 +2012,11 @@ class HaSeriesDbCard extends HTMLElement {
     for (const r of this._searchResults) {
       const row2 = this._el("div", "result-row");
       const img = this._posterEl(r.image);
+      img.addEventListener("click", () => this._openPreview(r));
       row2.appendChild(img);
 
       const info = this._el("div", "result-info");
+      info.addEventListener("click", () => this._openPreview(r));
       const t = this._el("div", "result-title");
       t.textContent = r.name;
       const m = this._el("div", "result-meta");
@@ -2034,6 +2042,130 @@ class HaSeriesDbCard extends HTMLElement {
     return wrap;
   }
 
+  // Vorschau einer Serie aus den Suchergebnissen (noch nicht verfolgt): zeigt
+  // Beschreibung, Bewertung, Genres und Streaming-Angebot, damit man die
+  // gemeinte Serie erkennt, bevor man sie hinzufügt.
+  async _openPreview(item) {
+    const body = this.shadowRoot.querySelector(".body");
+    this._searchScroll = body ? body.scrollTop : 0;
+    this._overviewExpanded = false;
+    this._preview = { item, info: null };
+    this._render();
+    const seriesId = item.series_id;
+    try {
+      const info = await this._hass.callWS({ type: `${DOMAIN}/preview_series`, series_id: seriesId });
+      if (this._preview && this._preview.item.series_id === seriesId) this._preview.info = info;
+    } catch (err) {
+      // Die Vorschau zeigt dann nur, was die Suche schon geliefert hat.
+      if (this._preview && this._preview.item.series_id === seriesId) this._preview.failed = true;
+    }
+    this._render();
+  }
+
+  _closePreview() {
+    this._preview = null;
+    this._overviewExpanded = false;
+    this._render();
+    const body = this.shadowRoot.querySelector(".body");
+    if (body) body.scrollTop = this._searchScroll || 0;
+  }
+
+  _renderPreview() {
+    const { item, info, failed } = this._preview;
+    const d = info || item;
+    const wrap = this._el("div");
+    wrap.appendChild(this._backButton(() => this._closePreview()));
+
+    const header = this._el("div", "detail-header");
+    const img = this._posterEl(d.image);
+    if (d.image) {
+      img.title = this._t("poster_enlarge");
+      img.addEventListener("click", () => this._setPosterOverlay(d.image));
+    }
+    header.appendChild(img);
+
+    const meta = this._el("div", "meta");
+    const h2 = this._el("h2");
+    h2.textContent = d.name;
+    meta.appendChild(h2);
+    const sub = this._el("div", "result-meta");
+    sub.textContent = [d.network, d.status ? this._statusLabel(d.status) : ""]
+      .filter(Boolean)
+      .join(" · ");
+    if (sub.textContent) meta.appendChild(sub);
+
+    const ratingText = info ? this._ratingText(info.rating, info.votes) : "";
+    if (d.year || ratingText) {
+      const facts = this._el("div", "facts");
+      if (d.year) {
+        const y = this._el("span");
+        y.textContent = d.year;
+        facts.appendChild(y);
+      }
+      if (ratingText) {
+        const r = this._el("span", "rating");
+        r.textContent = ratingText;
+        r.title = this._t("rating_tooltip", { votes: info.votes });
+        facts.appendChild(r);
+      }
+      meta.appendChild(facts);
+    }
+    if (info && (info.genres || []).length) {
+      const genres = this._el("div", "genres");
+      for (const g of info.genres) {
+        const chip = this._el("span", "genre-chip");
+        chip.textContent = g;
+        genres.appendChild(chip);
+      }
+      meta.appendChild(genres);
+    }
+
+    const btnRow = this._el("div");
+    btnRow.style.marginTop = "10px";
+    const tracked = this._tracked.some((s) => s.series_id === item.series_id) || item.tracked;
+    const btn = document.createElement("button");
+    btn.className = "pill";
+    if (tracked) {
+      btn.textContent = this._t("added");
+      btn.disabled = true;
+    } else {
+      btn.textContent = this._t("add");
+      btn.addEventListener("click", () => this._addSeries(item.series_id));
+    }
+    btnRow.appendChild(btn);
+    meta.appendChild(btnRow);
+
+    header.appendChild(meta);
+    wrap.appendChild(header);
+
+    const overviewText = d.overview || "";
+    if (overviewText) {
+      const long = overviewText.length > 240;
+      const clamped = long && !this._overviewExpanded;
+      const ov = this._el("p", "detail-overview" + (clamped ? " clamped" : ""));
+      ov.textContent = overviewText;
+      wrap.appendChild(ov);
+      if (long) {
+        const toggle = document.createElement("button");
+        toggle.className = "overview-toggle";
+        toggle.textContent = this._t(this._overviewExpanded ? "overview_less" : "overview_more");
+        toggle.addEventListener("click", () => {
+          this._overviewExpanded = !this._overviewExpanded;
+          this._render();
+        });
+        wrap.appendChild(toggle);
+      }
+    }
+
+    if (info) wrap.appendChild(this._renderWatchProviders(info.watch_providers));
+    else if (!failed) {
+      const loading = this._el("div", "loading");
+      loading.textContent = this._t("loading_availability");
+      wrap.appendChild(loading);
+    }
+    return wrap;
+  }
+
   // TMDB-Nutzerbewertung als Prozentwert ("★ 78 %"), leer ohne Stimmen
   _ratingText(rating, votes) {
     return rating > 0 && votes > 0 ? `★ ${Math.round(rating * 10)} %` : "";
@@ -2041,16 +2173,16 @@ class HaSeriesDbCard extends HTMLElement {
 
   // "Zurück"-Schaltfläche der Detailansicht (als Button statt Textlink,
   // damit sie auch auf dem Handy gut zu treffen ist)
-  _backButton() {
+  _backButton(onClick) {
     const row = this._el("div", "back-link");
     const btn = document.createElement("button");
     btn.className = "pill neutral";
     btn.textContent = this._t("back");
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", onClick || (() => {
       this._selectedSeriesId = null;
       this._detail = null;
       this._render();
-    });
+    }));
     row.appendChild(btn);
     return row;
   }

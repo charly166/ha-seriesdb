@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.18
+
+- New: a show in the search results can be opened (click the poster or the
+  title) to see a preview before adding it: description, year, TMDB user score,
+  genres, network, status and where it can be watched. It can be added right
+  from the preview (#8).
+
 ## 2.5.17
 
 - Fix: the export dialog showed "Translation error: INVALID_TAG" since 2.5.16. The download link is now inserted as a placeholder, so the dialog opens again and the link opens in a new tab.

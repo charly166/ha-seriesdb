@@ -207,6 +207,9 @@ class TMDBClient:
                         "episode_number": ep.get("episode_number", 0),
                         "name": ep.get("name") or f"Episode {ep.get('episode_number', '?')}",
                         "aired": ep.get("air_date") or "",
+                        "rating": ep.get("vote_average") or 0,
+                        "votes": ep.get("vote_count") or 0,
+                        "runtime": ep.get("runtime") or 0,
                         "overview": ep.get("overview") or "",
                         "image": _image_url(ep.get("still_path"), TMDB_STILL_SIZE),
                     }

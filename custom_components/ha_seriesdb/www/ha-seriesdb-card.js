@@ -973,8 +973,19 @@ const STYLES = `
     min-width: 52px;
   }
 
-  .episode-name { font-size: 13.5px; flex: 1; }
+  .episode-body { flex: 1; min-width: 0; }
+  .episode-name { font-size: 13.5px; }
   .episode-name.watched { color: var(--tmdb-text-muted); text-decoration: line-through; }
+  .episode-name.expandable { cursor: pointer; }
+  .episode-name .chevron { color: var(--tmdb-text-muted); font-size: 11px; margin-left: 4px; }
+  .episode-meta { font-size: 11.5px; color: var(--tmdb-text-muted); margin-top: 1px; }
+  .episode-meta .rating { color: var(--tmdb-accent); }
+  .episode-overview {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--tmdb-text-muted);
+    margin-top: 4px;
+  }
   .episode-aired { font-size: 12px; color: var(--tmdb-text-muted); white-space: nowrap; }
 
   .loading { color: var(--tmdb-text-muted); font-size: 14px; padding: 20px 4px; }
@@ -1021,6 +1032,7 @@ class HaSeriesDbCard extends HTMLElement {
     this._overviewExpanded = false;
     this._columns = null;
     this._collapsedSeasons = new Set();
+    this._expandedEpisodes = new Set();
     this._scrollToEpisodeId = null;
     this._error = null;
     this._successMessage = null;
@@ -1331,6 +1343,7 @@ class HaSeriesDbCard extends HTMLElement {
     this._detail = null;
     this._overviewExpanded = false;
     this._collapsedSeasons = new Set();
+    this._expandedEpisodes = new Set();
     this._render();
     try {
       const res = await this._hass.callWS({ type: `${DOMAIN}/get_series`, series_id: seriesId });
@@ -2176,6 +2189,13 @@ class HaSeriesDbCard extends HTMLElement {
   }
 
   // TMDB-Nutzerbewertung als Prozentwert ("★ 78 %"), leer ohne Stimmen
+  _runtimeText(minutes) {
+    if (!minutes || minutes <= 0) return "";
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h > 0 ? (m ? `${h}h ${m}min` : `${h}h`) : `${m} min`;
+  }
+
   _ratingText(rating, votes) {
     return rating > 0 && votes > 0 ? `★ ${Math.round(rating * 10)} %` : "";
   }
@@ -2406,10 +2426,44 @@ class HaSeriesDbCard extends HTMLElement {
           ).padStart(2, "0")}`;
           row.appendChild(code);
 
-          const name2 = this._el("div", "episode-name" + (ep.watched ? " watched" : ""));
+          const body = this._el("div", "episode-body");
+          const expanded = this._expandedEpisodes.has(ep.episode_id);
+          const name2 = this._el(
+            "div",
+            "episode-name" + (ep.watched ? " watched" : "") + (ep.overview ? " expandable" : "")
+          );
           name2.textContent = ep.name;
-          if (ep.overview) name2.title = ep.overview;
-          row.appendChild(name2);
+          if (ep.overview) {
+            const chev = this._el("span", "chevron");
+            chev.textContent = expanded ? "▴" : "▾";
+            name2.appendChild(chev);
+            name2.addEventListener("click", () => {
+              if (expanded) this._expandedEpisodes.delete(ep.episode_id);
+              else this._expandedEpisodes.add(ep.episode_id);
+              this._render();
+            });
+          }
+          body.appendChild(name2);
+
+          const rating = this._ratingText(ep.rating, ep.votes);
+          const runtime = this._runtimeText(ep.runtime);
+          if (rating || runtime) {
+            const meta = this._el("div", "episode-meta");
+            if (rating) {
+              const r = this._el("span", "rating");
+              r.textContent = rating;
+              meta.appendChild(r);
+            }
+            if (rating && runtime) meta.append(" · ");
+            if (runtime) meta.append(runtime);
+            body.appendChild(meta);
+          }
+          if (expanded && ep.overview) {
+            const eo = this._el("div", "episode-overview");
+            eo.textContent = ep.overview;
+            body.appendChild(eo);
+          }
+          row.appendChild(body);
 
           const aired = this._el("div", "episode-aired");
           aired.textContent = this._fmtDate(ep.aired);

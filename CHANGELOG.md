@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.24
+
+- Episode details in the season list: each episode shows its TMDB score and
+  runtime under the title. A tap on the title (marked with a small arrow) opens
+  and closes the episode's description. The data is filled by the next refresh
+  after the update (right after the restart or with the `refresh` service)
+  (#7).
+
 ## 2.5.23
 
 - The blueprints are simpler: you pick the notification target (a `notify` entity, for example your phone) and the blueprint sends the message with `notify.send_message`. The separate "Actions" field is gone, the text and the title have defaults. Re-import the blueprints from the README buttons; automations created from the first version need to be created again.

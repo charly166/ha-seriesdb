@@ -283,7 +283,54 @@ nötig, schadet aber auch nicht.
   machen.
 - **Serie entfernen**: In der Detailansicht unten bei den Serieninfos.
 
-## Automationsbeispiel
+## Automationen für alle Serien (Ereignisse)
+
+HA SeriesDB löst ein Ereignis aus, wenn der Abgleich mit TMDB im Hintergrund etwas
+Neues findet. Die Ereignisse gelten für **jede** verfolgte Serie, eine Automation
+reicht also, ohne Serien-ID. Der Abgleich läuft kurz nach dem Start von Home
+Assistant und danach alle 12 Stunden (oder mit dem Dienst `refresh`).
+
+| Ereignis | Wird ausgelöst, wenn | Zusatzdaten |
+| --- | --- | --- |
+| `ha_seriesdb_new_episode` | eine Folge erschienen ist (Sendedatum erreicht) | `count`, `episodes`, `latest`, `season_number`, `episode_number`, `aired` |
+| `ha_seriesdb_new_season` | TMDB eine neue Staffel führt (Ankündigung, oft Monate vor dem Start) | `season_number`, `seasons`, `first_air_date` |
+| `ha_seriesdb_canceled` | die Serie auf TMDB als abgesagt ("Canceled") gilt | `status`, `previous_status` |
+| `ha_seriesdb_available` | die Serie bei einem **deiner** Streamingdienste im Abo verfügbar wurde | `providers`, `available_on` |
+
+Jedes Ereignis enthält außerdem `series_id`, `name`, `entity_id`, `archived` und
+`persons`. Erscheinen mehrere Folgen auf einmal, kommt **ein** Ereignis mit `count`.
+Beim ersten Mal (Hinzufügen, Import, Update von einer älteren Version) wird der Stand
+nur gemerkt, es gibt keine Meldung.
+
+```yaml
+automation:
+  - alias: "Neue Staffel angekündigt"
+    trigger:
+      - platform: event
+        event_type: ha_seriesdb_new_season
+    action:
+      - service: notify.mobile_app_dein_handy
+        data:
+          message: "{{ trigger.event.data.name }}: Staffel {{ trigger.event.data.season_number }} angekündigt."
+```
+
+### Fertige Blueprints (ohne YAML)
+
+Statt die Automationen von Hand zu schreiben, kannst du ein Blueprint
+importieren und nur wenige Felder ausfüllen (die Aktionen, zum Beispiel eine
+Benachrichtigung, den Nachrichtentext, optional eine Person und ob archivierte
+Serien mitzählen). Auf den Knopf klicken, den Import in Home Assistant
+bestätigen und danach unter Einstellungen → Automationen & Szenen → Blueprints
+eine Automation daraus erstellen.
+
+| Blueprint | Import |
+| --- | --- |
+| New episode aired | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_episode.yaml) |
+| New season announced | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_season.yaml) |
+| Show cancelled | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/canceled.yaml) |
+| Show on my streaming service | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/available.yaml) |
+
+## Automationsbeispiel (eine bestimmte Serie)
 
 ```yaml
 automation:

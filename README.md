@@ -341,6 +341,21 @@ automation:
             {{ trigger.event.data.providers | join(', ') }}.
 ```
 
+### Ready-made blueprints (no YAML needed)
+
+Instead of writing the automations by hand you can import a blueprint and
+fill in a few fields (the actions, such as a notification, the message text,
+optionally a person, and whether archived shows count). Click the button, confirm the import in
+Home Assistant, then create an automation from the blueprint under
+Settings → Automations & scenes → Blueprints.
+
+| Blueprint | Import |
+| --- | --- |
+| New episode aired | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_episode.yaml) |
+| New season announced | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_season.yaml) |
+| Show cancelled | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/canceled.yaml) |
+| Show on my streaming service | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/available.yaml) |
+
 ### Only for a person, or skip the archive
 
 The events carry `persons` and `archived`, so a condition can narrow them

@@ -1,0 +1,63 @@
+blueprint:
+  name: "HA SeriesDB: New episode aired"
+  description: >-
+    Run actions when an episode of any tracked show has aired.
+    Works for every tracked entry, no ID needed. In the actions you can use
+    the variables `name`, `persons`, `count`, `latest` and the full `trigger.event.data`.
+  domain: automation
+  source_url: https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_episode.yaml
+  input:
+    actions:
+      name: Actions
+      description: >-
+        What to do, for example send a notification. The variable `message`
+        holds a ready-made text.
+      selector:
+        action: {}
+    message:
+      name: Message
+      description: Text for the variable `message` (templates are allowed).
+      default: "{{ name }}: {{ latest if count | int == 1 else count ~ ' new episodes' }}"
+      selector:
+        template: {}
+    person:
+      name: Only for this person (optional)
+      description: >-
+        Only react to entries tagged for this person. Leave empty to react to
+        all entries.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: person
+    include_archived:
+      name: Include archived entries
+      default: false
+      selector:
+        boolean: {}
+
+mode: queued
+max: 20
+
+trigger:
+  - platform: event
+    event_type: ha_seriesdb_new_episode
+
+variables:
+  person_filter: !input person
+  include_archived: !input include_archived
+  name: "{{ trigger.event.data.name }}"
+  persons: "{{ trigger.event.data.persons }}"
+  count: "{{ trigger.event.data.count }}"
+  latest: "{{ trigger.event.data.latest }}"
+  message: !input message
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ person_filter == "" or person_filter in trigger.event.data.persons }}
+  - condition: template
+    value_template: >-
+      {{ include_archived or not trigger.event.data.archived }}
+
+action: !input actions

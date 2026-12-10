@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.21
+
+- New: ready-made blueprints for the events (new episode, new season, cancelled, available on my streaming service) with one-click import buttons in the README: pick the actions, the text and optionally a person, no YAML needed.
+- The German README now documents the events too.
+
 ## 2.5.20
 
 - New: events for automations that work for *all* tracked shows, without

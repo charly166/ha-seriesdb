@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.13
+
+- Singular for a single episode ("0 / 1 episode" instead of "0 / 1 episodes"),
+  in German, English and French (#7).
+- The "Back to overview" link in the detail view is now a proper button, easier
+  to hit on a phone (#7).
+- "Remove from watchlist" now asks for confirmation in a small dialog, so an
+  accidental tap no longer removes a show (#7).
+
 ## 2.5.12
 
 - Removed the dotted decoration line below the tabs. It only took up space,

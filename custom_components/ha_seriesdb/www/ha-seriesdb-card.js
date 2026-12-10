@@ -57,6 +57,7 @@ const TRANSLATIONS = {
     status_pilot: "Pilotfolge",
     available: "Verfügbar: {list}",
     episodes_progress: "{watched} / {total} Episoden",
+    episodes_progress_one: "{watched} / {total} Episode",
     search_placeholder: "Serientitel eingeben …",
     filter_placeholder: "Liste durchsuchen …",
     no_filter_results: "Keine Serien in dieser Liste gefunden.",
@@ -82,6 +83,9 @@ const TRANSLATIONS = {
     archive: "Archivieren",
     unarchive: "Aus Archiv zurückholen",
     remove: "Aus Watchlist entfernen",
+    confirm_remove: "„{title}“ wirklich aus der Watchlist entfernen?",
+    confirm_remove_yes: "Entfernen",
+    cancel: "Abbrechen",
     season_specials: "Specials",
     season_n: "Staffel {n}",
     season_reset: "Alle zurücksetzen",
@@ -132,6 +136,7 @@ const TRANSLATIONS = {
     status_pilot: "Pilot",
     available: "Available: {list}",
     episodes_progress: "{watched} / {total} episodes",
+    episodes_progress_one: "{watched} / {total} episode",
     search_placeholder: "Enter show title …",
     filter_placeholder: "Search this list …",
     no_filter_results: "No shows found in this list.",
@@ -157,6 +162,9 @@ const TRANSLATIONS = {
     archive: "Archive",
     unarchive: "Restore from archive",
     remove: "Remove from watchlist",
+    confirm_remove: "Really remove “{title}” from the watchlist?",
+    confirm_remove_yes: "Remove",
+    cancel: "Cancel",
     season_specials: "Specials",
     season_n: "Season {n}",
     season_reset: "Reset all",
@@ -207,6 +215,7 @@ const TRANSLATIONS = {
     status_pilot: "Pilote",
     available: "Disponible sur : {list}",
     episodes_progress: "{watched} / {total} épisodes",
+    episodes_progress_one: "{watched} / {total} épisode",
     search_placeholder: "Entrez le titre de la série …",
     filter_placeholder: "Cherchez dans cette liste …",
     no_filter_results: "Aucune série trouvée dans cette liste.",
@@ -232,6 +241,9 @@ const TRANSLATIONS = {
     archive: "Archiver",
     unarchive: "Sortir de l'archive",
     remove: "Retirer des favoris",
+    confirm_remove: "Vraiment retirer « {title} » des favoris ?",
+    confirm_remove_yes: "Retirer",
+    cancel: "Annuler",
     season_specials: "Épisodes spéciaux",
     season_n: "Saison {n}",
     season_reset: "Tout réinitialiser",
@@ -297,7 +309,13 @@ function loadExtraTable(lang, onLoaded) {
 
 function translate(lang, key, vars) {
   const table = TRANSLATIONS[lang] || EXTRA_TABLES[lang] || {};
-  let text = table[key] !== undefined ? table[key] : TRANSLATIONS.en[key];
+  let text = table[key] !== undefined ? table[key] : undefined;
+  // Fehlt die Einzahl ("..._one") in einer Sprachdatei, gilt die Mehrzahl derselben
+  // Sprache - besser als der englische Text.
+  if (text === undefined && key.endsWith("_one") && table[key.slice(0, -4)] !== undefined) {
+    text = table[key.slice(0, -4)];
+  }
+  if (text === undefined) text = TRANSLATIONS.en[key];
   if (text === undefined) return key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
@@ -759,13 +777,51 @@ const STYLES = `
     margin: 0 0 4px 0;
   }
   .back-link {
-    color: var(--tmdb-text-muted);
-    font-size: 13px;
-    cursor: pointer;
-    margin-bottom: 10px;
-    display: inline-block;
+    margin-bottom: 12px;
+    display: block;
   }
-  .back-link:hover { color: var(--tmdb-accent); }
+  button.pill.neutral {
+    background: transparent;
+    color: var(--tmdb-text-muted);
+    border-color: var(--tmdb-border);
+  }
+  button.pill.neutral:hover { color: var(--tmdb-accent); border-color: var(--tmdb-accent); }
+
+  .confirm-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .confirm-dialog {
+    background: var(--tmdb-surface);
+    border: 1px solid var(--tmdb-border);
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 340px;
+    width: 100%;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  }
+  .confirm-text {
+    font-size: 15px;
+    line-height: 1.4;
+    margin-bottom: 18px;
+    overflow-wrap: anywhere;
+  }
+  .confirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  button.pill.danger-solid {
+    background: #c0504d;
+    color: #fff;
+  }
+  button.pill.danger-solid:hover { border-color: #e88b8b; }
 
   .section-title {
     font-family: ${HEADLINE_FONT};
@@ -886,6 +942,7 @@ class HaSeriesDbCard extends HTMLElement {
     this._settings = { region: "", providers: [], persons: [] };
     this._personFilter = [];
     this._posterOverlay = false;
+    this._confirmRemove = null;
     this._columns = null;
     this._collapsedSeasons = new Set();
     this._scrollToEpisodeId = null;
@@ -1149,6 +1206,26 @@ class HaSeriesDbCard extends HTMLElement {
     }
   }
 
+  // Entfernen verlangt eine Bestätigung, damit ein versehentlicher Klick
+  // nicht sofort Sehstatus und Eintrag löscht.
+  _askRemove(seriesId, title) {
+    this._confirmRemove = { seriesId, title };
+    this._onConfirmKeydown = (e) => {
+      if (e.key === "Escape") this._cancelRemove();
+    };
+    document.addEventListener("keydown", this._onConfirmKeydown);
+    this._render();
+  }
+
+  _cancelRemove() {
+    this._confirmRemove = null;
+    if (this._onConfirmKeydown) {
+      document.removeEventListener("keydown", this._onConfirmKeydown);
+      this._onConfirmKeydown = null;
+    }
+    this._render();
+  }
+
   async _removeSeries(seriesId) {
     try {
       await this._hass.callWS({ type: `${DOMAIN}/remove_series`, series_id: seriesId });
@@ -1403,6 +1480,35 @@ class HaSeriesDbCard extends HTMLElement {
       big.src = this._posterOverlay.replace("/w342/", "/w780/");
       overlay.appendChild(big);
       overlay.addEventListener("click", () => this._setPosterOverlay(false));
+      card.appendChild(overlay);
+    }
+
+    if (this._confirmRemove) {
+      const overlay = this._el("div", "confirm-overlay");
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) this._cancelRemove();
+      });
+      const dialog = this._el("div", "confirm-dialog");
+      const text = this._el("div", "confirm-text");
+      text.textContent = this._t("confirm_remove", { title: this._confirmRemove.title || "" });
+      dialog.appendChild(text);
+      const buttons = this._el("div", "confirm-buttons");
+      const cancel = document.createElement("button");
+      cancel.className = "pill neutral";
+      cancel.textContent = this._t("cancel");
+      cancel.addEventListener("click", () => this._cancelRemove());
+      const yes = document.createElement("button");
+      yes.className = "pill danger-solid";
+      yes.textContent = this._t("confirm_remove_yes");
+      yes.addEventListener("click", () => {
+        const id = this._confirmRemove.seriesId;
+        this._cancelRemove();
+        this._removeSeries(id);
+      });
+      buttons.appendChild(cancel);
+      buttons.appendChild(yes);
+      dialog.appendChild(buttons);
+      overlay.appendChild(dialog);
       card.appendChild(overlay);
     }
 
@@ -1756,7 +1862,10 @@ class HaSeriesDbCard extends HTMLElement {
       info.appendChild(track);
 
       const label = this._el("div", "progress-label");
-      label.textContent = this._t("episodes_progress", { watched, total });
+      label.textContent = this._t(total === 1 ? "episodes_progress_one" : "episodes_progress", {
+        watched,
+        total,
+      });
       info.appendChild(label);
       cardEl.appendChild(info);
 
@@ -1851,16 +1960,25 @@ class HaSeriesDbCard extends HTMLElement {
     return wrap;
   }
 
-  _renderDetail() {
-    const wrap = this._el("div");
-    const back = this._el("div", "back-link");
-    back.textContent = this._t("back");
-    back.addEventListener("click", () => {
+  // "Zurück"-Schaltfläche der Detailansicht (als Button statt Textlink,
+  // damit sie auch auf dem Handy gut zu treffen ist)
+  _backButton() {
+    const row = this._el("div", "back-link");
+    const btn = document.createElement("button");
+    btn.className = "pill neutral";
+    btn.textContent = this._t("back");
+    btn.addEventListener("click", () => {
       this._selectedSeriesId = null;
       this._detail = null;
       this._render();
     });
-    wrap.appendChild(back);
+    row.appendChild(btn);
+    return row;
+  }
+
+  _renderDetail() {
+    const wrap = this._el("div");
+    wrap.appendChild(this._backButton());
 
     if (!this._detail) {
       const loading = this._el("div", "loading");
@@ -1914,7 +2032,7 @@ class HaSeriesDbCard extends HTMLElement {
     const removeBtn = document.createElement("button");
     removeBtn.className = "pill danger";
     removeBtn.textContent = this._t("remove");
-    removeBtn.addEventListener("click", () => this._removeSeries(d.series_id));
+    removeBtn.addEventListener("click", () => this._askRemove(d.series_id, d.name));
     btnRow.appendChild(removeBtn);
 
     meta.appendChild(btnRow);
@@ -2022,14 +2140,9 @@ class HaSeriesDbCard extends HTMLElement {
     }
     wrap.appendChild(seasonList);
 
-    const backBottom = this._el("div", "back-link");
+    const backBottom = this._backButton();
     backBottom.style.marginTop = "16px";
-    backBottom.textContent = this._t("back");
-    backBottom.addEventListener("click", () => {
-      this._selectedSeriesId = null;
-      this._detail = null;
-      this._render();
-    });
+    backBottom.style.marginBottom = "0";
     wrap.appendChild(backBottom);
 
     return wrap;

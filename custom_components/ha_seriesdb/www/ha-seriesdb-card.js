@@ -1001,10 +1001,19 @@ class HaSeriesDbCard extends HTMLElement {
     }
     top += window.scrollY;
     // Alles unterhalb des Inhaltsbereichs (Fußzeile, Rahmen) gehört zur Karte.
-    const below = card.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
-    // Rand unter der Karte: im Panel gibt es keinen, in den anderen Ansichten
-    // lässt Home Assistant unter den Karten Abstand.
-    const reserve = this.isPanel ? 8 : 32;
+    // Gemessen wird bis zur Fußzeile, nicht bis zum Kartenrand: Füllt die Karte
+    // eine vorgegebene Fläche (Panel-Ansicht), wäre darunter sonst Leerraum
+    // mitgezählt.
+    const bodyBottom = body.getBoundingClientRect().bottom;
+    const footer = root.querySelector(".tmdb-attribution");
+    const below = footer
+      ? footer.getBoundingClientRect().bottom - bodyBottom + 2 // + Kartenrahmen
+      : card.getBoundingClientRect().bottom - bodyBottom;
+    // Rand unter der Karte: Reicht die Karte bis zum Fensterrand, füllt sie die
+    // Fläche selbst aus (Panel-Ansicht) und braucht keinen Rand. Sonst lässt
+    // Home Assistant unter den Karten Abstand.
+    const fillsWindow = Math.abs(this.getBoundingClientRect().bottom - window.innerHeight) < 2;
+    const reserve = fillsWindow ? 0 : 32;
     const available = Math.floor(window.innerHeight - top - below - reserve);
     const value = Math.max(520, available);
     if (this._lastBodyMax !== value) {
@@ -1018,7 +1027,7 @@ class HaSeriesDbCard extends HTMLElement {
       reserve,
       inner: window.innerHeight,
       max: value,
-      panel: this.isPanel,
+      fillsWindow,
     });
   }
 

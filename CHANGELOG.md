@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.11
+
+- Panel views: the card fills the window down to the TMDB footer. The height
+  is now measured up to the footer instead of up to the card edge, so the
+  empty area below the footer is no longer counted as part of the footer (#3).
+
 ## 2.5.10
 
 - Panel views: the height is measured there too (Home Assistant gives the card

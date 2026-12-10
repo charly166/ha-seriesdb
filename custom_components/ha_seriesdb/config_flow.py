@@ -21,6 +21,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TMDBAuthError, TMDBClient, TMDBError
 from .portability import (
+    build_download_link,
     create_export_token,
     read_upload,
     async_import_items,
@@ -146,7 +147,7 @@ class TMDBOptionsFlow(config_entries.OptionsFlow):
             step_id="export",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "url": f"/api/{DOMAIN}/export/{token}",
+                "link": build_download_link(self.hass, f"/api/{DOMAIN}/export/{token}"),
                 "count": str(count),
             },
         )

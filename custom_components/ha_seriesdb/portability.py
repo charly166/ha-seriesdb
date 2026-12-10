@@ -93,6 +93,25 @@ def _check_export_token(hass: HomeAssistant, token: str) -> bool:
     return expires is not None and expires >= time.monotonic()
 
 
+_DOWNLOAD_LABEL = {
+    "de": "Exportdatei herunterladen",
+    "en": "Download export file",
+    "fr": "Télécharger le fichier d'export",
+}
+
+
+def build_download_link(hass: HomeAssistant, url: str) -> str:
+    """HTML-Link, der sich in einem neuen Tab öffnet.
+
+    Ein normaler Markdown-Link zu einer Adresse auf demselben Server wird von
+    der Home-Assistant-Oberfläche als interne Seite behandelt und lädt nichts
+    herunter. Das HTML steht bewusst nicht im Übersetzungstext (dort sind
+    HTML-Tags unzulässig), sondern wird als Platzhalter eingesetzt.
+    """
+    label = _DOWNLOAD_LABEL.get((hass.config.language or "en").split("-")[0], _DOWNLOAD_LABEL["en"])
+    return f'<a href="{url}" target="_blank" rel="noopener">{label}</a>'
+
+
 class ExportView(HomeAssistantView):
     """Liefert die Exportdatei aus - nur mit einem gültigen, kurzlebigen Token."""
 

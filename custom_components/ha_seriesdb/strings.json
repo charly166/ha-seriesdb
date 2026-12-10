@@ -47,7 +47,7 @@
       },
       "export": {
         "title": "Export my data",
-        "description": "Your data ({count} shows: watched episodes, archive status and people tags) is exported as a JSON file.\n\n<a href=\"{url}\" target=\"_blank\">Download export file</a>\n\nThe link is valid for 5 minutes and opens in a new tab."
+        "description": "Your data ({count} shows: watched episodes, archive status and people tags) is exported as a JSON file.\n\n{link}\n\nThe link is valid for 5 minutes and opens in a new tab."
       },
       "import_data": {
         "title": "Import data",

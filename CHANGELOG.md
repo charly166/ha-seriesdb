@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.9
+
+- The card now measures where it sits in the window and grows exactly down to
+  the bottom edge, instead of using a guessed fixed cap. This removes the empty
+  space below it and the extra page scroll in sections views with "adjust
+  height to content", and in panel views the card fills the whole height (#3).
+
 ## 2.5.8
 
 - The card now uses the available window height instead of stopping at a fixed

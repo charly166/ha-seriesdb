@@ -440,9 +440,15 @@ const STYLES = `
        (flex-Schrumpfen dank min-height:0 weiter unten) - die Karte füllt
        dann exakt die zugewiesene Zelle aus, wie bei anderen Standard-Karten
        üblich. */
-    max-height: max(520px, calc(100dvh - 280px));
+    max-height: var(--body-max, max(520px, calc(100dvh - 280px)));
     overflow-y: auto;
     padding: 16px 20px 20px 20px;
+  }
+
+  /* Panel-Ansicht: Die Karte ist die einzige und bekommt die ganze Höhe.
+     Die Obergrenze oben ist dort nur im Weg und ließ unten Platz frei. */
+  :host([panel]) .body {
+    max-height: none;
   }
 
   .search-row {
@@ -940,6 +946,64 @@ class HaSeriesDbCard extends HTMLElement {
     }
   }
 
+  connectedCallback() {
+    this._onWindowResize = () => this._scheduleFitHeight();
+    window.addEventListener("resize", this._onWindowResize);
+    this._scheduleFitHeight();
+  }
+
+  disconnectedCallback() {
+    if (this._onWindowResize) {
+      window.removeEventListener("resize", this._onWindowResize);
+      this._onWindowResize = null;
+    }
+  }
+
+  _scheduleFitHeight() {
+    if (this._fitFrame) return;
+    this._fitFrame = requestAnimationFrame(() => {
+      this._fitFrame = null;
+      this._fitHeight();
+    });
+  }
+
+  // Die Karte soll bis zum unteren Fensterrand reichen, ohne dass die Seite
+  // dadurch scrollt. Dafür wird die Obergrenze des Inhaltsbereichs aus der
+  // tatsächlichen Position der Karte im Fenster berechnet, statt einen festen
+  // Wert zu schätzen (Kopfzeile, Tabs und Dashboard-Ränder sind je nach
+  // Ansicht unterschiedlich hoch).
+  _fitHeight() {
+    const root = this.shadowRoot;
+    const card = root && root.querySelector(".card");
+    const body = root && root.querySelector(".body");
+    if (!card || !body || this.isPanel || !this.isConnected) return;
+
+    // Oberkante des Inhaltsbereichs relativ zum Seitenanfang: gescrollte
+    // Container werden zurückgerechnet, sonst würde das Ergebnis vom
+    // aktuellen Scrollstand abhängen.
+    let top = body.getBoundingClientRect().top + window.scrollY;
+    for (let node = body; node; ) {
+      node = node.assignedSlot || node.parentNode || node.host;
+      if (node && node.scrollTop) top += node.scrollTop;
+    }
+    // Alles unterhalb des Inhaltsbereichs (Fußzeile, Rahmen) gehört zur Karte.
+    const below = card.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    const reserve = 32; // Rand unter der Karte im Dashboard
+    const available = window.innerHeight - top - below - reserve;
+    this.style.setProperty("--body-max", `${Math.max(520, Math.floor(available))}px`);
+  }
+
+  // Home Assistant setzt isPanel auf true, wenn die Karte in einem Dashboard
+  // mit Panel-Ansicht (eine einzelne Karte, volle Fläche) angezeigt wird.
+  set isPanel(value) {
+    this._isPanel = !!value;
+    this.toggleAttribute("panel", this._isPanel);
+  }
+
+  get isPanel() {
+    return !!this._isPanel;
+  }
+
   getCardSize() {
     return 8;
   }
@@ -1332,6 +1396,8 @@ class HaSeriesDbCard extends HTMLElement {
     } else {
       root.appendChild(card);
     }
+
+    this._scheduleFitHeight();
 
     // Gemerkte Scroll-Position wiederherstellen (siehe oben) - erst jetzt
     // möglich, da scrollTop bei einem noch nicht eingehängten Element immer

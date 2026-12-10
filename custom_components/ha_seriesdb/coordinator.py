@@ -58,13 +58,14 @@ class TMDBCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         async def _series(series_id: str, with_providers: bool) -> None:
             async with semaphore:
                 try:
-                    episodes = await self.client.async_get_episodes(series_id)
+                    info, episodes = await self.client.async_get_series_with_episodes(series_id)
                 except TMDBError as err:
                     _LOGGER.warning(
                         "Konnte Episoden für Serie %s nicht aktualisieren: %s", series_id, err
                     )
                 else:
                     await self.store.async_update_episodes(series_id, episodes, save=False)
+                    await self.store.async_update_series_details(series_id, info, save=False)
                     if self.store.get_series(series_id) is not None:
                         summary[series_id] = self.store.get_progress(series_id)
                 if not with_providers:
@@ -107,10 +108,11 @@ class TMDBCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_refresh_series(self, series_id: str) -> None:
         """Aktualisiert gezielt nur eine einzelne Serie (z.B. direkt nach dem Hinzufügen)."""
         try:
-            episodes = await self.client.async_get_episodes(series_id)
+            info, episodes = await self.client.async_get_series_with_episodes(series_id)
         except TMDBError as err:
             raise UpdateFailed(str(err)) from err
         await self.store.async_update_episodes(series_id, episodes)
+        await self.store.async_update_series_details(series_id, info)
 
     async def async_refresh_watch_providers(self, series_id: str) -> None:
         """Aktualisiert gezielt die Streaming-Verfügbarkeit einer einzelnen Serie."""

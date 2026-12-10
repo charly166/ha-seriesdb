@@ -155,6 +155,11 @@ async def ws_get_series(hass: HomeAssistant, connection: websocket_api.ActiveCon
             "image": series.get("image"),
             "status": series.get("status"),
             "network": series.get("network"),
+            "year": series.get("year", ""),
+            "genres": series.get("genres", []),
+            "rating": series.get("rating", 0),
+            "votes": series.get("votes", 0),
+            "seasons_info": series.get("seasons_info", {}),
             "episodes": episodes,
             "archived": series.get("archived", False),
             "persons": series.get("persons", []),
@@ -302,8 +307,7 @@ async def ws_add_series(hass: HomeAssistant, connection: websocket_api.ActiveCon
         return
     series_id = msg["series_id"]
     try:
-        info = await entry_data["client"].async_get_series(series_id)
-        episodes = await entry_data["client"].async_get_episodes(series_id)
+        info, episodes = await entry_data["client"].async_get_series_with_episodes(series_id)
     except TMDBError as err:
         connection.send_error(msg["id"], "tmdb_error", str(err))
         return

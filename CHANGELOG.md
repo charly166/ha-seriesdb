@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.14
+
+- The detail view now shows the show description (collapsed to four lines with
+  a "More" toggle), the first-air year, the TMDB user score as a percentage
+  and the genres (#7).
+- Each season shows its year and user score in the header, plus its
+  description when TMDB has one (#7).
+- The streaming availability uses less space: category name and logos share a
+  line, and the spacing is tighter (#7).
+- Genres, score and season details are filled in by the next refresh after the
+  update (shortly after Home Assistant has started). Adding a show now needs
+  one TMDB request less.
+
 ## 2.5.13
 
 - Singular for a single episode ("0 / 1 episode" instead of "0 / 1 episodes"),

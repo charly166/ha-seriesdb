@@ -86,6 +86,9 @@ const TRANSLATIONS = {
     confirm_remove: "„{title}“ wirklich aus der Watchlist entfernen?",
     confirm_remove_yes: "Entfernen",
     cancel: "Abbrechen",
+    rating_tooltip: "TMDB-Nutzerbewertung ({votes} Stimmen)",
+    overview_more: "Mehr",
+    overview_less: "Weniger",
     season_specials: "Specials",
     season_n: "Staffel {n}",
     season_reset: "Alle zurücksetzen",
@@ -165,6 +168,9 @@ const TRANSLATIONS = {
     confirm_remove: "Really remove “{title}” from the watchlist?",
     confirm_remove_yes: "Remove",
     cancel: "Cancel",
+    rating_tooltip: "TMDB user score ({votes} votes)",
+    overview_more: "More",
+    overview_less: "Less",
     season_specials: "Specials",
     season_n: "Season {n}",
     season_reset: "Reset all",
@@ -244,6 +250,9 @@ const TRANSLATIONS = {
     confirm_remove: "Vraiment retirer « {title} » des favoris ?",
     confirm_remove_yes: "Retirer",
     cancel: "Annuler",
+    rating_tooltip: "Note des utilisateurs TMDB ({votes} votes)",
+    overview_more: "Plus",
+    overview_less: "Moins",
     season_specials: "Épisodes spéciaux",
     season_n: "Saison {n}",
     season_reset: "Tout réinitialiser",
@@ -827,15 +836,78 @@ const STYLES = `
     font-family: ${HEADLINE_FONT};
     font-size: 16px;
     font-weight: 700;
-    margin: 18px 0 8px 0;
+    margin: 14px 0 8px 0;
   }
 
-  .provider-group { margin-bottom: 12px; }
+  /* Kategorie-Name und Logos stehen in einer Zeile (bricht bei vielen Logos um) */
+  .provider-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
   .provider-group .label {
     font-size: 12px;
     font-weight: 600;
     color: var(--tmdb-text-muted);
-    margin-bottom: 6px;
+    min-width: 92px;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--tmdb-text-muted);
+  }
+  .facts .rating { color: var(--tmdb-accent); font-weight: 600; }
+  .genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .genre-chip {
+    background: var(--tmdb-surface-alt);
+    border: 1px solid var(--tmdb-border);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    color: var(--tmdb-text-muted);
+  }
+  .detail-overview {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 14px 0;
+    overflow-wrap: anywhere;
+  }
+  .detail-overview.clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .overview-toggle {
+    display: block;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: -8px 0 14px 0;
+    color: var(--tmdb-accent);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .season-meta {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--tmdb-text-muted);
+  }
+  .season-meta .rating { color: var(--tmdb-accent); }
+  .season-overview {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--tmdb-text-muted);
+    padding: 2px 4px 10px 4px;
   }
   .provider-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .provider-logo {
@@ -943,6 +1015,7 @@ class HaSeriesDbCard extends HTMLElement {
     this._personFilter = [];
     this._posterOverlay = false;
     this._confirmRemove = null;
+    this._overviewExpanded = false;
     this._columns = null;
     this._collapsedSeasons = new Set();
     this._scrollToEpisodeId = null;
@@ -1242,6 +1315,7 @@ class HaSeriesDbCard extends HTMLElement {
   async _openSeries(seriesId) {
     this._selectedSeriesId = seriesId;
     this._detail = null;
+    this._overviewExpanded = false;
     this._collapsedSeasons = new Set();
     this._render();
     try {
@@ -1960,6 +2034,11 @@ class HaSeriesDbCard extends HTMLElement {
     return wrap;
   }
 
+  // TMDB-Nutzerbewertung als Prozentwert ("★ 78 %"), leer ohne Stimmen
+  _ratingText(rating, votes) {
+    return rating > 0 && votes > 0 ? `★ ${Math.round(rating * 10)} %` : "";
+  }
+
   // "Zurück"-Schaltfläche der Detailansicht (als Button statt Textlink,
   // damit sie auch auf dem Handy gut zu treffen ist)
   _backButton() {
@@ -2003,6 +2082,32 @@ class HaSeriesDbCard extends HTMLElement {
     const metaLine = this._el("div", "result-meta");
     metaLine.textContent = [d.network, this._statusLabel(d.status)].filter(Boolean).join(" · ");
     meta.appendChild(metaLine);
+
+    const ratingText = this._ratingText(d.rating, d.votes);
+    if (d.year || ratingText) {
+      const facts = this._el("div", "facts");
+      if (d.year) {
+        const y = this._el("span");
+        y.textContent = d.year;
+        facts.appendChild(y);
+      }
+      if (ratingText) {
+        const r = this._el("span", "rating");
+        r.textContent = ratingText;
+        r.title = this._t("rating_tooltip", { votes: d.votes });
+        facts.appendChild(r);
+      }
+      meta.appendChild(facts);
+    }
+    if ((d.genres || []).length) {
+      const genres = this._el("div", "genres");
+      for (const g of d.genres) {
+        const chip = this._el("span", "genre-chip");
+        chip.textContent = g;
+        genres.appendChild(chip);
+      }
+      meta.appendChild(genres);
+    }
 
     const totalEpisodes = (d.episodes || []).length;
     const watchedEpisodes = (d.episodes || []).filter((e) => e.watched).length;
@@ -2051,6 +2156,24 @@ class HaSeriesDbCard extends HTMLElement {
     header.appendChild(meta);
     wrap.appendChild(header);
 
+    if (d.overview) {
+      const long = d.overview.length > 240;
+      const clamped = long && !this._overviewExpanded;
+      const ov = this._el("p", "detail-overview" + (clamped ? " clamped" : ""));
+      ov.textContent = d.overview;
+      wrap.appendChild(ov);
+      if (long) {
+        const toggle = document.createElement("button");
+        toggle.className = "overview-toggle";
+        toggle.textContent = this._t(this._overviewExpanded ? "overview_less" : "overview_more");
+        toggle.addEventListener("click", () => {
+          this._overviewExpanded = !this._overviewExpanded;
+          this._render();
+        });
+        wrap.appendChild(toggle);
+      }
+    }
+
     wrap.appendChild(this._renderWatchProviders(d.watch_providers));
 
     const seasons = this._groupBySeason(d.episodes || []);
@@ -2067,6 +2190,19 @@ class HaSeriesDbCard extends HTMLElement {
         (seasonNumber === 0
           ? this._t("season_specials")
           : this._t("season_n", { n: seasonNumber })) + (collapsed ? " ›" : " ⌄");
+      const seasonInfo = (d.seasons_info || {})[String(seasonNumber)] || {};
+      const seasonRating = this._ratingText(seasonInfo.rating, 1);
+      if (seasonInfo.year || seasonRating) {
+        const sm = this._el("span", "season-meta");
+        if (seasonInfo.year) sm.append(seasonInfo.year);
+        if (seasonInfo.year && seasonRating) sm.append(" · ");
+        if (seasonRating) {
+          const sr = this._el("span", "rating");
+          sr.textContent = seasonRating;
+          sm.appendChild(sr);
+        }
+        name.appendChild(sm);
+      }
       sHeader.appendChild(name);
 
       const right = this._el("div");
@@ -2103,6 +2239,11 @@ class HaSeriesDbCard extends HTMLElement {
       seasonBlock.appendChild(sHeader);
 
       if (!collapsed) {
+        if (seasonInfo.overview) {
+          const so = this._el("div", "season-overview");
+          so.textContent = seasonInfo.overview;
+          seasonBlock.appendChild(so);
+        }
         for (const ep of episodes.sort((a, b) => a.episode_number - b.episode_number)) {
           const row = this._el("div", "episode-row");
           row.dataset.episodeId = String(ep.episode_id);

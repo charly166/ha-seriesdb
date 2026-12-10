@@ -151,8 +151,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
     async def _handle_add_series(call: ServiceCall) -> None:
         data = _entry_data()
         series_id = str(call.data[ATTR_SERIES_ID])
-        info = await data["client"].async_get_series(series_id)
-        episodes = await data["client"].async_get_episodes(series_id)
+        info, episodes = await data["client"].async_get_series_with_episodes(series_id)
         await data["store"].async_add_series(series_id, info)
         await data["store"].async_update_episodes(series_id, episodes)
         await data["coordinator"].async_refresh_watch_providers(series_id)

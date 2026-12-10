@@ -18,6 +18,21 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _seasons_info(seasons: list[dict[str, Any]] | None, fallback: dict[str, Any] | None) -> dict[str, Any]:
+    """Beschreibung, Jahr und Bewertung je Staffel (Schlüssel: Staffelnummer als Text)."""
+    if seasons is None:
+        return fallback or {}
+    return {
+        str(s["season_number"]): {
+            "overview": s.get("overview", ""),
+            "year": s.get("year", ""),
+            "rating": s.get("rating", 0),
+        }
+        for s in seasons
+        if s.get("season_number") is not None
+    }
+
+
 class TMDBStore:
     """Verwaltet `{"series": {series_id: {...}}}` und speichert es persistent."""
 
@@ -71,6 +86,11 @@ class TMDBStore:
             "image": info.get("image", existing.get("image", "")),
             "status": info.get("status", existing.get("status", "")),
             "network": info.get("network", existing.get("network", "")),
+            "year": info.get("year", existing.get("year", "")),
+            "genres": info.get("genres", existing.get("genres", [])),
+            "rating": info.get("rating", existing.get("rating", 0)),
+            "votes": info.get("votes", existing.get("votes", 0)),
+            "seasons_info": _seasons_info(info.get("_seasons"), existing.get("seasons_info")),
             "meta_language": info.get("language", existing.get("meta_language")),
             "added_at": existing.get("added_at", _now()),
             "episodes": existing.get("episodes", {}),
@@ -97,6 +117,21 @@ class TMDBStore:
             for series_id, series in self._data["series"].items()
             if not series.get("archived", False)
         ]
+
+    async def async_update_series_details(
+        self, series_id: str, info: dict[str, Any], save: bool = True
+    ) -> None:
+        """Aktualisiert Jahr, Genres, Bewertung und Staffelinfos einer vorhandenen Serie."""
+        series = self._data["series"].get(str(series_id))
+        if series is None:
+            return
+        series["year"] = info.get("year", series.get("year", ""))
+        series["genres"] = info.get("genres", series.get("genres", []))
+        series["rating"] = info.get("rating", series.get("rating", 0))
+        series["votes"] = info.get("votes", series.get("votes", 0))
+        series["seasons_info"] = _seasons_info(info.get("_seasons"), series.get("seasons_info"))
+        if save:
+            await self._async_save()
 
     async def async_save(self) -> None:
         """Schreibt den Speicher sofort (z.B. nach einem Abgleich mit save=False)."""

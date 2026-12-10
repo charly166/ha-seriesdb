@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.22
+
+- The blueprint files are now named `ha_seriesdb_*.yaml`, so that the blueprints of HA SeriesDB and HA MoviesDB no longer overwrite each other when both are imported (both had an `available.yaml`). They also declare a minimum Home Assistant version (2024.10) and an author. Import them again from the README buttons.
+
 ## 2.5.21
 
 - New: ready-made blueprints for the events (new episode, new season, cancelled, available on my streaming service) with one-click import buttons in the README: pick the actions, the text and optionally a person, no YAML needed.

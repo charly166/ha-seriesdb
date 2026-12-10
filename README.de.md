@@ -325,10 +325,10 @@ eine Automation daraus erstellen.
 
 | Blueprint | Import |
 | --- | --- |
-| New episode aired | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_episode.yaml) |
-| New season announced | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/new_season.yaml) |
-| Show cancelled | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/canceled.yaml) |
-| Show on my streaming service | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/available.yaml) |
+| New episode aired | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_new_episode.yaml) |
+| New season announced | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_new_season.yaml) |
+| Show cancelled | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_canceled.yaml) |
+| Show on my streaming service | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/charly166/ha-seriesdb/blob/main/blueprints/automation/ha_seriesdb/ha_seriesdb_available.yaml) |
 
 ## Automationsbeispiel (eine bestimmte Serie)
 

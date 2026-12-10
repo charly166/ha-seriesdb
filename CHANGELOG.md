@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.12
+
+- Removed the dotted decoration line below the tabs. It only took up space,
+  which is now available for the list.
+
 ## 2.5.11
 
 - Panel views: the card fills the window down to the TMDB footer. The height

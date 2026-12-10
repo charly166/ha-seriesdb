@@ -391,14 +391,6 @@ const STYLES = `
     margin: 0;
   }
 
-  .sprocket-rule {
-    height: 10px;
-    background-image: radial-gradient(circle, var(--tmdb-border) 2.5px, transparent 2.6px);
-    background-size: 16px 10px;
-    background-position: 8px center;
-    opacity: 0.7;
-  }
-
   .tabs {
     display: flex;
     gap: 4px;
@@ -1383,7 +1375,6 @@ class HaSeriesDbCard extends HTMLElement {
     // einzigen, atomaren Austausch.
     const card = this._el("div", "card");
     card.appendChild(this._renderHeader());
-    if (this._config.show_header !== false) card.appendChild(this._el("div", "sprocket-rule"));
 
     const body = this._el("div", "body");
     if (this._error) {

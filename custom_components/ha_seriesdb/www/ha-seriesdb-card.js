@@ -1249,7 +1249,10 @@ class HaSeriesDbCard extends HTMLElement {
     this._render();
   }
 
-  async _addSeries(seriesId) {
+  // fromPreview: Wurde aus der Vorschau hinzugefügt, geht es automatisch zurück zu
+  // den Suchergebnissen (die bleiben stehen, die Serie ist dort als hinzugefügt
+  // markiert), statt die Suche zu leeren.
+  async _addSeries(seriesId, fromPreview = false) {
     this._error = null;
     try {
       const item = this._searchResults
@@ -1264,6 +1267,10 @@ class HaSeriesDbCard extends HTMLElement {
       });
       if (item) item.tracked = true;
       this._render();
+      if (fromPreview) {
+        const body = this.shadowRoot.querySelector(".body");
+        if (body) body.scrollTop = this._searchScroll || 0;
+      }
       clearTimeout(this._successTimeout);
       clearTimeout(this._successFadeTimeout);
       // Fade-Out kurz vor Ablauf der Gesamtanzeigedauer von 1s anstoßen
@@ -1273,9 +1280,11 @@ class HaSeriesDbCard extends HTMLElement {
       }, 700);
       this._successTimeout = setTimeout(() => {
         this._successMessage = null;
-        clearTimeout(this._searchDebounce);
-        this._searchQuery = "";
-        this._searchResults = null;
+        if (!fromPreview) {
+          clearTimeout(this._searchDebounce);
+          this._searchQuery = "";
+          this._searchResults = null;
+        }
         this._render();
       }, 1000);
     } catch (err) {
@@ -2130,7 +2139,7 @@ class HaSeriesDbCard extends HTMLElement {
       btn.disabled = true;
     } else {
       btn.textContent = this._t("add");
-      btn.addEventListener("click", () => this._addSeries(item.series_id));
+      btn.addEventListener("click", () => this._addSeries(item.series_id, true));
     }
     btnRow.appendChild(btn);
     meta.appendChild(btnRow);

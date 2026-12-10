@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.19
+
+- Adding a show from its preview now returns to the search results automatically. The results stay in place and the show is marked as added, instead of the search being cleared.
+
 ## 2.5.18
 
 - New: a show in the search results can be opened (click the poster or the

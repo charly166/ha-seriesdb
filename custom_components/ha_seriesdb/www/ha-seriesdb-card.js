@@ -441,14 +441,11 @@ const STYLES = `
        dann exakt die zugewiesene Zelle aus, wie bei anderen Standard-Karten
        üblich. */
     max-height: var(--body-max, max(520px, calc(100dvh - 280px)));
+    /* Die Obergrenze gilt inklusive Innenabstand, sonst wird sie um dessen
+       Höhe überschritten. */
+    box-sizing: border-box;
     overflow-y: auto;
     padding: 16px 20px 20px 20px;
-  }
-
-  /* Panel-Ansicht: Die Karte ist die einzige und bekommt die ganze Höhe.
-     Die Obergrenze oben ist dort nur im Weg und ließ unten Platz frei. */
-  :host([panel]) .body {
-    max-height: none;
   }
 
   .search-row {
@@ -949,6 +946,15 @@ class HaSeriesDbCard extends HTMLElement {
   connectedCallback() {
     this._onWindowResize = () => this._scheduleFitHeight();
     window.addEventListener("resize", this._onWindowResize);
+    // Die Position der Karte steht erst fest, wenn Home Assistant das Dashboard
+    // fertig aufgebaut hat - deshalb nach dem Anhängen mehrfach nachmessen.
+    this._fitTimers = [200, 800, 2000].map((ms) =>
+      setTimeout(() => this._scheduleFitHeight(), ms)
+    );
+    if (typeof ResizeObserver !== "undefined") {
+      this._fitObserver = new ResizeObserver(() => this._scheduleFitHeight());
+      this._fitObserver.observe(document.documentElement);
+    }
     this._scheduleFitHeight();
   }
 
@@ -956,6 +962,12 @@ class HaSeriesDbCard extends HTMLElement {
     if (this._onWindowResize) {
       window.removeEventListener("resize", this._onWindowResize);
       this._onWindowResize = null;
+    }
+    (this._fitTimers || []).forEach(clearTimeout);
+    this._fitTimers = null;
+    if (this._fitObserver) {
+      this._fitObserver.disconnect();
+      this._fitObserver = null;
     }
   }
 
@@ -971,26 +983,43 @@ class HaSeriesDbCard extends HTMLElement {
   // dadurch scrollt. Dafür wird die Obergrenze des Inhaltsbereichs aus der
   // tatsächlichen Position der Karte im Fenster berechnet, statt einen festen
   // Wert zu schätzen (Kopfzeile, Tabs und Dashboard-Ränder sind je nach
-  // Ansicht unterschiedlich hoch).
+  // Ansicht unterschiedlich hoch). Das gilt auch in der Panel-Ansicht: Home
+  // Assistant gibt der Karte dort keine feste Höhe vor.
   _fitHeight() {
     const root = this.shadowRoot;
     const card = root && root.querySelector(".card");
     const body = root && root.querySelector(".body");
-    if (!card || !body || this.isPanel || !this.isConnected) return;
+    if (!card || !body || !this.isConnected) return;
 
-    // Oberkante des Inhaltsbereichs relativ zum Seitenanfang: gescrollte
+    // Oberkante des Inhaltsbereichs relativ zum Anfang der Seite: gescrollte
     // Container werden zurückgerechnet, sonst würde das Ergebnis vom
-    // aktuellen Scrollstand abhängen.
-    let top = body.getBoundingClientRect().top + window.scrollY;
+    // aktuellen Scrollstand abhängen. Das Dokument selbst zählt nur einmal.
+    let top = body.getBoundingClientRect().top;
     for (let node = body; node; ) {
       node = node.assignedSlot || node.parentNode || node.host;
-      if (node && node.scrollTop) top += node.scrollTop;
+      if (node && node.scrollTop && node !== document.documentElement) top += node.scrollTop;
     }
+    top += window.scrollY;
     // Alles unterhalb des Inhaltsbereichs (Fußzeile, Rahmen) gehört zur Karte.
     const below = card.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
-    const reserve = 32; // Rand unter der Karte im Dashboard
-    const available = window.innerHeight - top - below - reserve;
-    this.style.setProperty("--body-max", `${Math.max(520, Math.floor(available))}px`);
+    // Rand unter der Karte: im Panel gibt es keinen, in den anderen Ansichten
+    // lässt Home Assistant unter den Karten Abstand.
+    const reserve = this.isPanel ? 8 : 32;
+    const available = Math.floor(window.innerHeight - top - below - reserve);
+    const value = Math.max(520, available);
+    if (this._lastBodyMax !== value) {
+      this._lastBodyMax = value;
+      this.style.setProperty("--body-max", `${value}px`);
+    }
+    // Messwerte zur Fehlersuche (im Browser unter Elemente am Kartenknoten sichtbar).
+    this.dataset.fit = JSON.stringify({
+      top: Math.round(top),
+      below: Math.round(below),
+      reserve,
+      inner: window.innerHeight,
+      max: value,
+      panel: this.isPanel,
+    });
   }
 
   // Home Assistant setzt isPanel auf true, wenn die Karte in einem Dashboard

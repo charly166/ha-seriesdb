@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.10
+
+- Panel views: the height is measured there too (Home Assistant gives the card
+  no fixed height), so a long list no longer pushes the footer out of the
+  window. The measurement is repeated after the dashboard has finished
+  loading and when the window changes size (#3).
+- The height limit now includes the content padding. Before, the card was
+  taller than the limit by that padding, which left a small page scroll in
+  sections views (#3).
+
 ## 2.5.9
 
 - The card now measures where it sits in the window and grows exactly down to

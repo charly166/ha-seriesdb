@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.26
+
+- The preview in the "Add card" dialog now shows exactly one series (with its persons) and no filter or column switch, and always on the "My series" tab.
+
 ## 2.5.25
 
 - The card now shows a live preview in the dashboard's "Add card" dialog instead of only the name and description.

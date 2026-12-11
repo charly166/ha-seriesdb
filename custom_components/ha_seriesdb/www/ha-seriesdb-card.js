@@ -1561,13 +1561,16 @@ class HaSeriesDbCard extends HTMLElement {
       body.appendChild(err);
     }
 
+    // In der Vorschau des Karten-Dialogs immer "Meine Serien" zeigen (nicht den
+    // zuletzt im Browser gemerkten Reiter, z.B. die Suche).
+    const tab = this.preview === true ? "mine" : this._activeTab;
     if (this._selectedSeriesId) {
       body.appendChild(this._renderDetail());
-    } else if (this._activeTab === "mine") {
+    } else if (tab === "mine") {
       body.appendChild(this._renderMine());
-    } else if (this._activeTab === "open") {
+    } else if (tab === "open") {
       body.appendChild(this._renderOpen());
-    } else if (this._activeTab === "archive") {
+    } else if (tab === "archive") {
       body.appendChild(this._renderArchive());
     } else {
       body.appendChild(this._renderSearch());
@@ -1692,7 +1695,7 @@ class HaSeriesDbCard extends HTMLElement {
       ];
       const tabs = this._el("div", "tabs");
       for (const [id, label] of tabDefs) {
-        const tab = this._el("div", "tab" + (this._activeTab === id ? " active" : ""));
+        const tab = this._el("div", "tab" + ((this.preview === true ? "mine" : this._activeTab) === id ? " active" : ""));
         tab.textContent = label;
         tab.addEventListener("click", () => this._setActiveTab(id));
         tabs.appendChild(tab);
@@ -1838,9 +1841,17 @@ class HaSeriesDbCard extends HTMLElement {
       return wrap;
     }
 
+    // Vorschau im Dialog "Karte hinzufügen": genau ein Eintrag (am liebsten mit
+    // Poster und Personen), ohne Filter und Spaltenwahl.
+    const inPicker = this.preview === true;
+    if (inPicker) {
+      const withPersons = list.find((x) => x.image && (x.persons || []).length);
+      list = [withPersons || list.find((x) => x.image) || list[0]];
+    }
+
     // Filter über alle Listen hinweg geteilt (Titel, ohne Groß-/Kleinschreibung)
     // Nur bei langen Listen (oder aktivem Filter, damit er sichtbar bleibt)
-    if (list.length > LIST_FILTER_MIN_ITEMS || this._listFilter) {
+    if (!inPicker && (list.length > LIST_FILTER_MIN_ITEMS || this._listFilter)) {
       const row = this._el("div", "search-row");
       const input = document.createElement("input");
       input.type = "text";
@@ -1876,7 +1887,7 @@ class HaSeriesDbCard extends HTMLElement {
       );
     }
     toolbar.appendChild(this._renderColumnsSwitch());
-    wrap.appendChild(toolbar);
+    if (!inPicker) wrap.appendChild(toolbar);
 
     const needle = this._listFilter.trim().toLowerCase();
     if (needle) {

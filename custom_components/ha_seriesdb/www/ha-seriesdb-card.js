@@ -1012,6 +1012,20 @@ const STYLES = `
   .tmdb-attribution a { color: var(--tmdb-text-muted); }
 `;
 
+// Die Vorschau im Dialog "Karte hinzufügen" erzeugt die Karte direkt in
+// <hui-card-picker> und setzt dabei NICHT die Eigenschaft "preview" (die ist im
+// Dashboard-Bearbeitungsmodus dagegen für echte Karten true). Deshalb erkennen
+// wir den Dialog über die Elternkette.
+function inCardPicker(el) {
+  let n = el;
+  for (let i = 0; i < 60 && n; i++) {
+    if (n.tagName === "HUI-CARD-PICKER") return true;
+    const root = n.getRootNode && n.getRootNode();
+    n = n.parentElement || (root && root.host) || null;
+  }
+  return false;
+}
+
 class HaSeriesDbCard extends HTMLElement {
   constructor() {
     super();
@@ -1082,6 +1096,8 @@ class HaSeriesDbCard extends HTMLElement {
   }
 
   connectedCallback() {
+    // Erste Darstellung lief evtl. vor dem Einhängen - im Karten-Dialog neu zeichnen.
+    if (this._initialized && inCardPicker(this)) this._render();
     this._onWindowResize = () => this._scheduleFitHeight();
     window.addEventListener("resize", this._onWindowResize);
     // Die Position der Karte steht erst fest, wenn Home Assistant das Dashboard
@@ -1563,7 +1579,7 @@ class HaSeriesDbCard extends HTMLElement {
 
     // In der Vorschau des Karten-Dialogs immer "Meine Serien" zeigen (nicht den
     // zuletzt im Browser gemerkten Reiter, z.B. die Suche).
-    const tab = this.preview === true ? "mine" : this._activeTab;
+    const tab = inCardPicker(this) ? "mine" : this._activeTab;
     if (this._selectedSeriesId) {
       body.appendChild(this._renderDetail());
     } else if (tab === "mine") {
@@ -1695,7 +1711,7 @@ class HaSeriesDbCard extends HTMLElement {
       ];
       const tabs = this._el("div", "tabs");
       for (const [id, label] of tabDefs) {
-        const tab = this._el("div", "tab" + ((this.preview === true ? "mine" : this._activeTab) === id ? " active" : ""));
+        const tab = this._el("div", "tab" + ((inCardPicker(this) ? "mine" : this._activeTab) === id ? " active" : ""));
         tab.textContent = label;
         tab.addEventListener("click", () => this._setActiveTab(id));
         tabs.appendChild(tab);
@@ -1843,7 +1859,7 @@ class HaSeriesDbCard extends HTMLElement {
 
     // Vorschau im Dialog "Karte hinzufügen": genau ein Eintrag (am liebsten mit
     // Poster und Personen), ohne Filter und Spaltenwahl.
-    const inPicker = this.preview === true;
+    const inPicker = inCardPicker(this);
     if (inPicker) {
       const withPersons = list.find((x) => x.image && (x.persons || []).length);
       list = [withPersons || list.find((x) => x.image) || list[0]];

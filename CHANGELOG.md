@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.25
+
+- The card now shows a live preview in the dashboard's "Add card" dialog instead of only the name and description.
+
 ## 2.5.24
 
 - Episode details in the season list: each episode shows its TMDB score and

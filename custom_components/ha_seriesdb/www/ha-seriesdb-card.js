@@ -2761,7 +2761,7 @@ if (!window.customCards.some((c) => c.type === "ha-seriesdb-card")) {
     type: "ha-seriesdb-card",
     name: "HA SeriesDB",
     description: translate(detectLang(null), "card_description"),
-    preview: false,
+    preview: true,
   });
 }
 })();

@@ -8,7 +8,10 @@ API-Dokumentation: https://developer.themoviedb.org/reference/intro/getting-star
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import re
+from datetime import date
 from typing import Any
 
 import async_timeout
@@ -16,6 +19,7 @@ from aiohttp import ClientSession, ContentTypeError
 
 from .const import (
     FALLBACK_REGIONS,
+    STREAMING_DISCOVER_PAGES,
     TMDB_BASE_URL,
     TMDB_IMAGE_BASE,
     TMDB_LANGUAGE,
@@ -34,6 +38,17 @@ REQUEST_TIMEOUT = 20
 PROVIDER_CATEGORIES = ("flatrate", "rent", "buy", "ads", "free")
 
 
+# Schriften (Arabisch, indische, südostasiatische, CJK, Hangul), in denen TMDB
+# Titel ohne Übersetzung liefert. Solche Serien werden in der Liste "Neu"
+# ausgeblendet, sofern die Abfragesprache nicht selbst eine solche Schrift nutzt.
+_HIDDEN_SCRIPTS = re.compile(
+    "[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\u0900-\u0eff\u1000-\u109f\u1100-\u11ff"
+    "\u1780-\u17ff\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af"
+    "\ufb50-\ufdff\ufe70-\ufeff]"
+)
+_NATIVE_SCRIPT_LANGUAGES = {"ar", "fa", "he", "hi", "ja", "ko", "th", "zh"}
+
+
 class TMDBError(Exception):
     """Allgemeiner Fehler bei der Kommunikation mit themoviedb.org."""
 
@@ -46,6 +61,26 @@ def _image_url(path: str | None, size: str) -> str:
     if not path:
         return ""
     return f"{TMDB_IMAGE_BASE}{size}{path}"
+
+
+def _map_series_item(item: dict[str, Any]) -> dict[str, Any] | None:
+    """Vereinfacht einen Eintrag aus Listen-Endpunkten (Suche, Neu)."""
+    series_id = item.get("id")
+    if series_id is None:
+        return None
+    first_air_date = item.get("first_air_date") or ""
+    return {
+        "series_id": str(series_id),
+        "name": item.get("name") or item.get("original_name") or "?",
+        "overview": item.get("overview", ""),
+        "image": _image_url(item.get("poster_path"), TMDB_POSTER_SIZE),
+        "year": first_air_date[:4],
+        "first_air_date": first_air_date,
+        "rating": item.get("vote_average") or 0,
+        "votes": item.get("vote_count") or 0,
+        "status": "",
+        "network": "",
+    }
 
 
 def _map_provider(item: dict[str, Any]) -> dict[str, Any]:
@@ -127,23 +162,50 @@ class TMDBClient:
         data = await self._request(
             "/search/tv", params={"query": query, "include_adult": "false"}
         )
-        results = []
-        for item in data.get("results", []):
-            series_id = item.get("id")
-            if series_id is None:
-                continue
-            year = (item.get("first_air_date") or "")[:4]
-            results.append(
-                {
-                    "series_id": str(series_id),
-                    "name": item.get("name") or item.get("original_name") or "?",
-                    "overview": item.get("overview", ""),
-                    "image": _image_url(item.get("poster_path"), TMDB_POSTER_SIZE),
-                    "year": year,
-                    "status": "",
-                    "network": "",
-                }
+        mapped = (_map_series_item(item) for item in data.get("results", []))
+        return [series for series in mapped if series]
+
+    async def async_discover_streaming(
+        self, region: str, provider_id: int, today: date | None = None
+    ) -> list[dict[str, Any]]:
+        """Neueste Serien, die in der Region bei einem Streamingdienst im Abo laufen.
+
+        Nutzt /discover/tv (nur Flatrate-Angebote, nach Erstausstrahlung
+        absteigend, ohne noch nicht gestartete Serien). TMDB kennt kein Datum, ab
+        dem eine Serie im Katalog eines Dienstes ist - "neu" bedeutet hier also
+        "neu gestartet und beim Dienst verfügbar" (neue Staffeln alter Serien
+        zählen nicht).
+        """
+        today = today or date.today()
+        params = {
+            "watch_region": region,
+            "with_watch_providers": str(provider_id),
+            "with_watch_monetization_types": "flatrate",
+            "sort_by": "first_air_date.desc",
+            "first_air_date.lte": today.isoformat(),
+            "include_adult": "false",
+            "vote_count.gte": 5,
+        }
+        pages = await asyncio.gather(
+            *(
+                self._request("/discover/tv", params={**params, "page": page})
+                for page in range(1, STREAMING_DISCOVER_PAGES + 1)
             )
+        )
+        hide_scripts = self._language.split("-")[0].lower() not in _NATIVE_SCRIPT_LANGUAGES
+        results: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for page in pages:
+            for item in page.get("results", []):
+                series = _map_series_item(item)
+                if not series or series["series_id"] in seen:
+                    continue
+                seen.add(series["series_id"])
+                if hide_scripts and _HIDDEN_SCRIPTS.search(series["name"]):
+                    continue
+                if not series["image"] and not series["overview"]:
+                    continue
+                results.append(series)
         return results
 
     async def async_get_series(self, series_id: str) -> dict[str, Any]:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.28
+
+- New "New" tab: one button per configured streaming service lists the latest
+  shows (by first air date) that run on it in your region as a subscription.
+  TMDB does not know when a show was added to a service, and a new season of an
+  older show does not count as new.
+- The TMDB user score (for example "★ 78 %") now also shows in the tiles, in the
+  search results and in the new list.
+
 ## 2.5.27
 
 - Fix: the one-item preview now really applies in the "Add card" dialog only. In 2.5.26/1.8.21 it was keyed to Home Assistant's `preview` flag, which is also set for the real cards while you edit a dashboard, so they showed a single series there.

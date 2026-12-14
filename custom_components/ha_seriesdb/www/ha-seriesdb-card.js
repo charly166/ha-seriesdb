@@ -46,6 +46,12 @@ const TRANSLATIONS = {
     tab_open: "Offen",
     tab_archive: "Archiv",
     tab_search: "Serie hinzufügen",
+    tab_new: "Neu",
+    new_hint: "Neueste Serien bei {provider} in {region} · Datenquelle: themoviedb.org (kostenlose API)",
+    loading_new: "Lade Serien …",
+    empty_new: "Aktuell wurden keine neuen Serien bei diesem Streamingdienst gefunden.",
+    err_new: "Serien des Streamingdienstes konnten nicht geladen werden.",
+    new_no_providers: "Wähle in den Einstellungen der Integration deine Streamingdienste aus, dann siehst du hier neue Serien.",
     empty_mine: "Noch keine Serien in der Watchlist. Wechsle oben zu „Serie hinzufügen“, um loszulegen.",
     empty_open: "Keine Serie mit offenen Episoden – du bist auf dem aktuellen Stand.",
     empty_archive: "Noch keine archivierten Serien. Du kannst eine Serie in ihrer Detailansicht archivieren, sobald sie komplett gesehen ist.",
@@ -128,6 +134,12 @@ const TRANSLATIONS = {
     tab_open: "Open",
     tab_archive: "Archive",
     tab_search: "Add show",
+    tab_new: "New",
+    new_hint: "Latest shows on {provider} in {region} · Data source: themoviedb.org (free API)",
+    loading_new: "Loading shows …",
+    empty_new: "No new shows found for this streaming service right now.",
+    err_new: "Could not load the shows of this streaming service.",
+    new_no_providers: "Choose your streaming services in the integration settings to see new shows here.",
     empty_mine: "No shows on your watchlist yet. Switch to “Add show” above to get started.",
     empty_open: "No show with open episodes – you're all caught up.",
     empty_archive: "No archived shows yet. You can archive a show in its detail view once you've watched it completely.",
@@ -210,6 +222,12 @@ const TRANSLATIONS = {
     tab_open: "À voir",
     tab_archive: "Archive",
     tab_search: "Ajouter une série",
+    tab_new: "Nouveautés",
+    new_hint: "Dernières séries sur {provider} en {region} · Source: themoviedb.org (API gratuite)",
+    loading_new: "Chargement des séries …",
+    empty_new: "Aucune nouvelle série trouvée pour ce service de streaming.",
+    err_new: "Impossible de charger les séries de ce service de streaming.",
+    new_no_providers: "Choisissez vos services de streaming dans les paramètres de l'intégration pour voir les nouvelles séries ici.",
     empty_mine: "Aucune série en favori pour le moment. Allez dans l'onglet “Ajouter une série” pour commencer.",
     empty_open: "Aucune série avec des épisodes à voir – vous êtes à jour.",
     empty_archive: "Aucune série archivée pour le moment. Vous pouvez archiver une série depuis sa vue détaillée une fois que vous l'avez entièrement vue.",
@@ -334,7 +352,7 @@ function translate(lang, key, vars) {
   return text;
 }
 
-const TAB_IDS = ["mine", "open", "archive", "search"];
+const TAB_IDS = ["mine", "open", "archive", "new", "search"];
 // Filterfeld erst ab dieser Listengröße anzeigen
 const LIST_FILTER_MIN_ITEMS = 20;
 const ACTIVE_TAB_STORAGE_KEY = `${DOMAIN}_active_tab`;
@@ -596,6 +614,8 @@ const STYLES = `
   .result-row .result-info:hover .result-title { color: var(--tmdb-accent); }
   .result-title { font-weight: 600; font-size: 14px; }
   .result-meta { color: var(--tmdb-text-muted); font-size: 12px; margin-top: 2px; }
+  .mode-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .tile-rating { font-size: 12px; font-weight: 600; color: var(--tmdb-accent); }
 
   button.pill {
     background: var(--tmdb-accent-soft);
@@ -610,6 +630,7 @@ const STYLES = `
   }
   button.pill:hover { border-color: var(--tmdb-accent); }
   button.pill:disabled { opacity: 0.5; cursor: default; }
+  button.pill.active { background: var(--tmdb-accent); border-color: var(--tmdb-accent); color: var(--tmdb-bg); }
   button.pill.danger { background: transparent; color: var(--tmdb-text-muted); }
   button.pill.danger:hover { color: #e88b8b; border-color: #e88b8b; }
 
@@ -1039,6 +1060,8 @@ class HaSeriesDbCard extends HTMLElement {
     this._selectedSeriesId = null;
     this._detail = null;
     this._preview = null;
+    this._newProvider = null; // gewählter Streamingdienst im Reiter "Neu"
+    this._newLists = {}; // je Dienst: { items, region, loading, loadedAt }
     this._settings = { region: "", providers: [], persons: [] };
     this._personFilter = [];
     this._posterOverlay = false;
@@ -1076,6 +1099,7 @@ class HaSeriesDbCard extends HTMLElement {
   _setActiveTab(tab) {
     this._activeTab = tab;
     this._preview = null;
+    if (tab === "new") this._loadNew();
     try {
       window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
     } catch {
@@ -1251,6 +1275,7 @@ class HaSeriesDbCard extends HTMLElement {
     try {
       const res = await this._hass.callWS({ type: `${DOMAIN}/get_settings` });
       this._settings = res || { region: "", providers: [] };
+      if (this._activeTab === "new") this._loadNew();
     } catch (err) {
       // Einstellungen sind nur für die Hervorhebung wichtig - ein Fehler
       // hier soll die Karte nicht blockieren.
@@ -1283,9 +1308,11 @@ class HaSeriesDbCard extends HTMLElement {
   async _addSeries(seriesId, fromPreview = false) {
     this._error = null;
     try {
-      const item = this._searchResults
-        ? this._searchResults.find((r) => r.series_id === seriesId)
-        : null;
+      const known = (this._searchResults || []).concat(
+        ...Object.values(this._newLists).map((l) => l.items || [])
+      );
+      const item = known.find((r) => r.series_id === seriesId) || null;
+      const fromSearch = this._activeTab === "search";
       await this._hass.callWS({ type: `${DOMAIN}/add_series`, series_id: seriesId });
       this._preview = null;
       await this._loadTracked();
@@ -1308,7 +1335,7 @@ class HaSeriesDbCard extends HTMLElement {
       }, 700);
       this._successTimeout = setTimeout(() => {
         this._successMessage = null;
-        if (!fromPreview) {
+        if (!fromPreview && fromSearch) {
           clearTimeout(this._searchDebounce);
           this._searchQuery = "";
           this._searchResults = null;
@@ -1588,6 +1615,8 @@ class HaSeriesDbCard extends HTMLElement {
       body.appendChild(this._renderOpen());
     } else if (tab === "archive") {
       body.appendChild(this._renderArchive());
+    } else if (tab === "new") {
+      body.appendChild(this._renderNew());
     } else {
       body.appendChild(this._renderSearch());
     }
@@ -1707,6 +1736,7 @@ class HaSeriesDbCard extends HTMLElement {
         ["mine", withCount(this._t("tab_mine"), activeCount)],
         ["open", withCount(this._t("tab_open"), openCount)],
         ["archive", withCount(this._t("tab_archive"), archivedCount)],
+        ["new", this._t("tab_new")],
         ["search", this._t("tab_search")],
       ];
       const tabs = this._el("div", "tabs");
@@ -1971,6 +2001,14 @@ class HaSeriesDbCard extends HTMLElement {
         info.appendChild(badge);
       }
 
+      const tileRating = this._ratingText(s.rating, s.votes);
+      if (tileRating) {
+        const rating = this._el("div", "tile-rating");
+        rating.textContent = tileRating;
+        rating.title = this._t("rating_tooltip", { votes: s.votes });
+        info.appendChild(rating);
+      }
+
       if (s.available_on && s.available_on.length) {
         const avail = this._el("div", "available-badge");
         avail.textContent = this._t("available", { list: s.available_on.join(", ") });
@@ -2057,8 +2095,16 @@ class HaSeriesDbCard extends HTMLElement {
       return wrap;
     }
 
+    wrap.appendChild(this._renderResultList(this._searchResults));
+    return wrap;
+  }
+
+  // Trefferzeilen für Suche und "Neu": Klick auf Poster oder Text öffnet die Vorschau.
+  _renderResultList(items) {
+    // "Hinzugefügt" folgt dem aktuellen Stand der Liste, nicht dem Ladezeitpunkt.
+    const trackedIds = new Set(this._tracked.map((s) => s.series_id));
     const list = this._el("div", "result-list");
-    for (const r of this._searchResults) {
+    for (const r of items) {
       const row2 = this._el("div", "result-row");
       const img = this._posterEl(r.image);
       img.addEventListener("click", () => this._openPreview(r));
@@ -2069,14 +2115,16 @@ class HaSeriesDbCard extends HTMLElement {
       const t = this._el("div", "result-title");
       t.textContent = r.name;
       const m = this._el("div", "result-meta");
-      m.textContent = [r.year, r.network, r.status].filter(Boolean).join(" · ");
+      const rating = this._ratingText(r.rating, r.votes);
+      m.textContent = [r.year, r.network, r.status, rating].filter(Boolean).join(" · ");
+      if (rating) m.title = this._t("rating_tooltip", { votes: r.votes });
       info.appendChild(t);
       info.appendChild(m);
       row2.appendChild(info);
 
       const btn = document.createElement("button");
       btn.className = "pill";
-      if (r.tracked) {
+      if (r.tracked || trackedIds.has(r.series_id)) {
         btn.textContent = this._t("added");
         btn.disabled = true;
       } else {
@@ -2087,7 +2135,91 @@ class HaSeriesDbCard extends HTMLElement {
 
       list.appendChild(row2);
     }
-    wrap.appendChild(list);
+    return list;
+  }
+
+  // Gewählter Dienst im Reiter "Neu" (Standard: der erste konfigurierte)
+  _activeNewProvider() {
+    const providers = this._settings.providers || [];
+    return providers.find((p) => p.provider_id === this._newProvider) || providers[0] || null;
+  }
+
+  async _loadNew() {
+    const provider = this._activeNewProvider();
+    if (!provider || !this._hass) return;
+    const id = provider.provider_id;
+    if (!this._newLists[id]) {
+      this._newLists[id] = { items: null, region: "", loading: false, loadedAt: 0 };
+    }
+    const state = this._newLists[id];
+    // Die Listen ändern sich höchstens täglich (das Backend cached zusätzlich)
+    const fresh = Date.now() - state.loadedAt < 30 * 60 * 1000;
+    if (state.loading || (state.items !== null && fresh)) return;
+    state.loading = true;
+    this._render();
+    try {
+      const res = await this._hass.callWS({ type: `${DOMAIN}/discover_streaming`, provider_id: id });
+      state.items = res.results || [];
+      state.region = res.region || "";
+      state.loadedAt = Date.now();
+      this._error = null;
+    } catch (err) {
+      this._error = this._errText(err, "err_new");
+      state.items = state.items || [];
+    }
+    state.loading = false;
+    this._render();
+  }
+
+  _renderNew() {
+    if (this._preview) return this._renderPreview();
+    const wrap = this._el("div");
+    const provider = this._activeNewProvider();
+    if (!provider) {
+      const empty = this._el("div", "empty");
+      empty.textContent = this._t("new_no_providers");
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    const chips = this._el("div", "mode-switch");
+    for (const p of this._settings.providers) {
+      const btn = document.createElement("button");
+      btn.className = "pill" + (p.provider_id === provider.provider_id ? " active" : "");
+      btn.textContent = p.provider_name;
+      btn.addEventListener("click", () => {
+        if (this._newProvider === p.provider_id) return;
+        this._newProvider = p.provider_id;
+        this._render();
+        this._loadNew();
+      });
+      chips.appendChild(btn);
+    }
+    wrap.appendChild(chips);
+
+    const state = this._newLists[provider.provider_id];
+    const hint = this._el("div", "hint");
+    hint.textContent = this._t("new_hint", {
+      provider: provider.provider_name,
+      region: (state && state.region) || this._settings.region,
+    });
+    wrap.appendChild(hint);
+
+    if (!state || state.items === null || (state.loading && !state.items.length)) {
+      const loading = this._el("div", "loading");
+      loading.textContent = this._t("loading_new");
+      wrap.appendChild(loading);
+      return wrap;
+    }
+
+    if (!state.items.length) {
+      const empty = this._el("div", "empty");
+      empty.textContent = this._t("empty_new");
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    wrap.appendChild(this._renderResultList(state.items));
     return wrap;
   }
 

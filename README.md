@@ -205,8 +205,8 @@ Logs**, search for "HA SeriesDB").
    ```yaml
    type: custom:ha-seriesdb-card
    ```
-3. Save. The card shows four tabs: "My Shows", "Open" (shows with aired but
-   unwatched episodes), "Archive", and "Add Show" (search). The card
+3. Save. The card shows five tabs: "My Shows", "Open" (shows with aired but
+   unwatched episodes), "Archive", "New", and "Add Show" (search). The card
    remembers the last selected tab in your browser.
 
 If your dashboard view uses the **"Sections"** layout (the default for new
@@ -229,6 +229,11 @@ editor and delete the `grid_options:` line (or set `columns: 12`).
 - **Add a show**: "Add Show" tab → type a title (search starts automatically
   from 2 characters) → click "Add" on the desired result. A brief
   confirmation toast appears, then the search field clears automatically.
+- **New shows on your streaming services**: the "New" tab has one button per
+  configured streaming service and lists the latest shows (by first air date)
+  that run on it in your region as a subscription. TMDB does not know when a
+  show was added to a service, and a new season of an older show does not
+  count as new.
 - **Check off episodes**: click a poster in "My Shows" → the detail view
   shows collapsible seasons, each episode has a checkbox. Checking an
   episode automatically marks every earlier episode (by season/episode

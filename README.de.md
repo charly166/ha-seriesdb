@@ -222,8 +222,8 @@ Protokolle**, Suche nach „HA SeriesDB").
    ```yaml
    type: custom:ha-seriesdb-card
    ```
-3. Speichern. Die Karte zeigt vier Reiter: "Meine Serien", "Offen" (Serien
-   mit bereits ausgestrahlten, aber ungesehenen Episoden), "Archiv" und
+3. Speichern. Die Karte zeigt fünf Reiter: "Meine Serien", "Offen" (Serien
+   mit bereits ausgestrahlten, aber ungesehenen Episoden), "Archiv", "Neu" und
    "Serie hinzufügen" (Suche). Der zuletzt gewählte Reiter wird im Browser
    gemerkt.
 
@@ -262,6 +262,11 @@ nötig, schadet aber auch nicht.
   Zeichen wird automatisch gesucht) → bei der gewünschten Serie auf
   "Hinzufügen" klicken. Es erscheint kurz eine Bestätigung ("… wurde zur
   Watchlist hinzugefügt"), danach wird das Suchfeld automatisch geleert.
+- **Neue Serien bei deinen Streamingdiensten**: Der Reiter "Neu" hat pro
+  konfiguriertem Dienst einen Button und zeigt die neuesten Serien (nach
+  Erstausstrahlung), die dort in deiner Region im Abo laufen. TMDB kennt kein
+  Datum, ab dem eine Serie bei einem Dienst verfügbar ist, und eine neue
+  Staffel einer alten Serie zählt nicht als neu.
 - **Episoden abhaken**: In "Meine Serien" auf ein Poster klicken → in der
   Detailansicht öffnen sich die Staffeln, jede Episode hat eine Checkbox.
   Beim Ankreuzen einer Episode werden automatisch auch alle vorherigen

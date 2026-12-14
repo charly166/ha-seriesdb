@@ -7,6 +7,8 @@ nutzbar, solange man keine neue Serie hinzufügen möchte.
 from __future__ import annotations
 
 import logging
+import time
+
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
@@ -14,7 +16,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .api import TMDBError
-from .const import CONF_PERSON_IDS, CONF_PROVIDER_IDS, DEFAULT_REGION, CONF_REGION, DOMAIN
+from .const import (
+    CONF_PERSON_IDS,
+    CONF_PROVIDER_IDS,
+    CONF_REGION,
+    DEFAULT_REGION,
+    DOMAIN,
+    STREAMING_CACHE_SECONDS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -133,6 +142,48 @@ async def ws_preview_series(
     )
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/discover_streaming", vol.Required("provider_id"): int}
+)
+@websocket_api.async_response
+async def ws_discover_streaming(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Neueste Serien bei einem der konfigurierten Streamingdienste (Region aus den Optionen)."""
+    entry_data = _get_entry_data(hass)
+    if entry_data is None:
+        connection.send_error(msg["id"], "not_configured", "Integration ist nicht eingerichtet.")
+        return
+    provider_id = msg["provider_id"]
+    # Nur die in den Optionen gewählten Dienste sind erlaubt (kein freier TMDB-Zugriff).
+    if provider_id not in _configured_provider_ids(entry_data):
+        connection.send_error(msg["id"], "invalid_provider", "Streamingdienst ist nicht konfiguriert.")
+        return
+    client = entry_data["client"]
+    region = entry_data["coordinator"].region
+    cache = entry_data.setdefault("streaming_cache", {})
+    cache_key = (region, client.language, provider_id)
+    cached = cache.get(cache_key)
+    if cached is not None and time.monotonic() - cached[0] < STREAMING_CACHE_SECONDS:
+        results = cached[1]
+    else:
+        try:
+            results = await client.async_discover_streaming(region, provider_id)
+        except TMDBError as err:
+            connection.send_error(msg["id"], "tmdb_error", str(err))
+            return
+        cache[cache_key] = (time.monotonic(), results)
+
+    tracked_ids = set(entry_data["store"].get_all_series().keys())
+    connection.send_result(
+        msg["id"],
+        {
+            "region": region,
+            "results": [{**item, "tracked": item["series_id"] in tracked_ids} for item in results],
+        },
+    )
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list_tracked"})
 @websocket_api.async_response
 async def ws_list_tracked(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
@@ -168,6 +219,8 @@ async def ws_list_tracked(hass: HomeAssistant, connection: websocket_api.ActiveC
                 "open_episodes": open_episodes,
                 "archived": series.get("archived", False),
                 "available_on": _available_on(series, provider_ids),
+                "rating": series.get("rating", 0),
+                "votes": series.get("votes", 0),
             }
         )
     series_list.sort(key=lambda s: (s["name"] or "").lower())
@@ -433,6 +486,7 @@ async def ws_set_persons(hass: HomeAssistant, connection: websocket_api.ActiveCo
 def async_register_commands(hass: HomeAssistant) -> None:
     """Registriert alle WebSocket-Befehle (nur einmal global nötig)."""
     websocket_api.async_register_command(hass, ws_search)
+    websocket_api.async_register_command(hass, ws_discover_streaming)
     websocket_api.async_register_command(hass, ws_preview_series)
     websocket_api.async_register_command(hass, ws_list_tracked)
     websocket_api.async_register_command(hass, ws_get_series)

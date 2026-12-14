@@ -44,7 +44,7 @@ STATIC_BASE_PATH = f"/{DOMAIN}"
 # Lovelace-Ressource wird automatisch auf diese Version aktualisiert (siehe
 # frontend.py) - ein manuelles Nachtragen der URL ist dadurch nicht mehr
 # nötig.
-CARD_VERSION = "36"
+CARD_VERSION = "37"
 
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}_data"
@@ -53,6 +53,10 @@ UPDATE_INTERVAL_HOURS = 12
 
 # So viele TMDB-Anfragen laufen beim Abgleich gleichzeitig (TMDB erlaubt deutlich mehr).
 REFRESH_CONCURRENCY = 5
+
+# Reiter "Neu": Seiten (je 20 Serien) pro Streamingdienst und Cache-Dauer
+STREAMING_DISCOVER_PAGES = 2
+STREAMING_CACHE_SECONDS = 6 * 60 * 60
 
 SIGNAL_SERIES_ADDED = f"{DOMAIN}_series_added"
 SIGNAL_SERIES_REMOVED = f"{DOMAIN}_series_removed"

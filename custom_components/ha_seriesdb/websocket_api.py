@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .api import TMDBError
+from .util import title_sort_key
 from .const import (
     CONF_PERSON_IDS,
     CONF_PROVIDER_IDS,
@@ -223,7 +224,7 @@ async def ws_list_tracked(hass: HomeAssistant, connection: websocket_api.ActiveC
                 "votes": series.get("votes", 0),
             }
         )
-    series_list.sort(key=lambda s: (s["name"] or "").lower())
+    series_list.sort(key=lambda s: title_sort_key(s["name"]))
     connection.send_result(msg["id"], {"series": series_list})
 
 

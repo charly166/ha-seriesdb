@@ -1312,7 +1312,6 @@ class HaSeriesDbCard extends HTMLElement {
         ...Object.values(this._newLists).map((l) => l.items || [])
       );
       const item = known.find((r) => r.series_id === seriesId) || null;
-      const fromSearch = this._activeTab === "search";
       await this._hass.callWS({ type: `${DOMAIN}/add_series`, series_id: seriesId });
       this._preview = null;
       await this._loadTracked();
@@ -1335,11 +1334,8 @@ class HaSeriesDbCard extends HTMLElement {
       }, 700);
       this._successTimeout = setTimeout(() => {
         this._successMessage = null;
-        if (!fromPreview && fromSearch) {
-          clearTimeout(this._searchDebounce);
-          this._searchQuery = "";
-          this._searchResults = null;
-        }
+        // Die Suche bleibt stehen, damit mehrere Treffer nacheinander
+        // hinzugefügt werden können (#6 bei HA MoviesDB).
         this._render();
       }, 1000);
     } catch (err) {

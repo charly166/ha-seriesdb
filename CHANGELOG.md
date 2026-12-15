@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.29
+
+- Titles starting with an accented letter ("Éclair", "Östlich") are now sorted with their base letter instead of after "Z".
+- The search stays after you add a result, so several hits can be added one after another.
+
 ## 2.5.28
 
 - New "New" tab: one button per configured streaming service lists the latest

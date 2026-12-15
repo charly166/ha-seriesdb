@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.30
+
+- Sorting ignores everything in front of the first letter or digit (quotes, brackets, spaces, invisible characters), so such titles no longer end up after "Z".
+
 ## 2.5.29
 
 - Titles starting with an accented letter ("Éclair", "Östlich") are now sorted with their base letter instead of after "Z".

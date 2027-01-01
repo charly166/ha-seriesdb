@@ -242,6 +242,8 @@ editor and delete the `grid_options:` line (or set `columns: 12`).
   "Reset all" toggle a whole season at once and collapse/expand it
   accordingly. There's a "Back to overview" link both above and below the
   episode list.
+- **IMDb**: the detail view and the search preview have a button that opens the
+  show's page on IMDb.
 - **Where to watch**: the detail view shows which streaming providers
   currently offer the show, grouped by subscription/rent/buy/free, with your
   own configured providers highlighted.

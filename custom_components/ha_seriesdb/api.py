@@ -210,7 +210,9 @@ class TMDBClient:
 
     async def async_get_series(self, series_id: str) -> dict[str, Any]:
         """Holt Serien-Infos (Titel, Poster, Beschreibung, Status, Staffelliste)."""
-        series = await self._request(f"/tv/{series_id}")
+        series = await self._request(
+            f"/tv/{series_id}", params={"append_to_response": "external_ids"}
+        )
         networks = series.get("networks") or []
         year = (series.get("first_air_date") or "")[:4]
         seasons = [
@@ -232,6 +234,7 @@ class TMDBClient:
             "status": series.get("status", ""),
             "network": networks[0]["name"] if networks else "",
             "year": year,
+            "imdb_id": (series.get("external_ids") or {}).get("imdb_id") or "",
             "genres": [g["name"] for g in series.get("genres") or [] if g.get("name")],
             "rating": series.get("vote_average") or 0,
             "votes": series.get("vote_count") or 0,

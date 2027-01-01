@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.32
+
+- The details of a series and the preview of a search result have an IMDb button (#12). For series you already track it appears after the next data refresh.
+
 ## 2.5.31
 
 - Going back from a series to the list keeps the scroll position, and the details start at the top (#11).

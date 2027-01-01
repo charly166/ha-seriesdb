@@ -39,6 +39,8 @@ Architektur, aber für Filme statt Serien.
   Abhaken einer Episode werden automatisch auch alle vorherigen Episoden
   mit markiert. Bereits komplett gesehene Staffeln werden beim Öffnen einer
   Serie automatisch eingeklappt.
+- **IMDb**: Die Detailansicht und die Suchvorschau haben einen Knopf, der die
+  IMDb-Seite der Serie öffnet.
 - **Archiv**: Serien lassen sich in der Detailansicht archivieren (z.B. wenn
   komplett gesehen und die Serie beendet ist) und wandern dann vom Reiter
   "Meine Serien" in einen eigenen "Archiv"-Reiter

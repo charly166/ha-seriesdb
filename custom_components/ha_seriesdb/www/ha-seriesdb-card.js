@@ -817,6 +817,18 @@ const STYLES = `
     color: var(--tmdb-text-muted);
     border-color: var(--tmdb-border);
   }
+  a.pill.imdb {
+    display: inline-block;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #f5c518;
+    color: #f5c518;
+  }
+  a.pill.imdb:hover { background: #f5c518; color: #000; }
+
   button.pill.neutral:hover { color: var(--tmdb-accent); border-color: var(--tmdb-accent); }
 
   .confirm-overlay {
@@ -2322,6 +2334,11 @@ class HaSeriesDbCard extends HTMLElement {
       btn.addEventListener("click", () => this._addSeries(item.series_id, true));
     }
     btnRow.appendChild(btn);
+    const imdb = info ? this._imdbLink(info.imdb_id) : null;
+    if (imdb) {
+      imdb.style.marginLeft = "8px";
+      btnRow.appendChild(imdb);
+    }
     meta.appendChild(btnRow);
 
     header.appendChild(meta);
@@ -2382,6 +2399,18 @@ class HaSeriesDbCard extends HTMLElement {
     }));
     row.appendChild(btn);
     return row;
+  }
+
+  // Link zur IMDb-Seite der Serie; ohne gültige ID gibt es keinen Knopf (#12).
+  _imdbLink(imdbId) {
+    if (!/^tt\d+$/.test(imdbId || "")) return null;
+    const link = document.createElement("a");
+    link.className = "pill imdb";
+    link.href = `https://www.imdb.com/title/${imdbId}/`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "IMDb ↗";
+    return link;
   }
 
   _renderDetail() {
@@ -2462,6 +2491,9 @@ class HaSeriesDbCard extends HTMLElement {
     archiveBtn.textContent = d.archived ? this._t("unarchive") : this._t("archive");
     archiveBtn.addEventListener("click", () => this._setArchived(d.series_id, !d.archived));
     btnRow.appendChild(archiveBtn);
+
+    const imdb = this._imdbLink(d.imdb_id);
+    if (imdb) btnRow.appendChild(imdb);
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "pill danger";

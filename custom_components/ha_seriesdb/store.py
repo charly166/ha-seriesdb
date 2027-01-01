@@ -87,6 +87,7 @@ class TMDBStore:
             "status": info.get("status", existing.get("status", "")),
             "network": info.get("network", existing.get("network", "")),
             "year": info.get("year", existing.get("year", "")),
+            "imdb_id": info.get("imdb_id", existing.get("imdb_id", "")),
             "genres": info.get("genres", existing.get("genres", [])),
             "rating": info.get("rating", existing.get("rating", 0)),
             "votes": info.get("votes", existing.get("votes", 0)),
@@ -130,6 +131,7 @@ class TMDBStore:
         if series is None:
             return
         series["year"] = info.get("year", series.get("year", ""))
+        series["imdb_id"] = info.get("imdb_id", series.get("imdb_id", ""))
         series["genres"] = info.get("genres", series.get("genres", []))
         series["rating"] = info.get("rating", series.get("rating", 0))
         series["votes"] = info.get("votes", series.get("votes", 0))

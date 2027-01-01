@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.31
+
+- Going back from a series to the list keeps the scroll position, and the details start at the top (#11).
+
 ## 2.5.30
 
 - Sorting ignores everything in front of the first letter or digit (quotes, brackets, spaces, invisible characters), so such titles no longer end up after "Z".

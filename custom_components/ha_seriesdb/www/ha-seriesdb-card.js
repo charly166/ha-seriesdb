@@ -1057,6 +1057,8 @@ class HaSeriesDbCard extends HTMLElement {
     this._searchResults = null;
     this._searching = false;
     this._listFilter = "";
+    this._listScroll = 0;
+    this._scrollOverride = null;
     this._selectedSeriesId = null;
     this._detail = null;
     this._preview = null;
@@ -1371,6 +1373,7 @@ class HaSeriesDbCard extends HTMLElement {
       this._error = this._errText(err, "err_remove");
     }
     if (this._selectedSeriesId === seriesId) {
+      this._scrollOverride = this._listScroll;
       this._selectedSeriesId = null;
       this._detail = null;
     }
@@ -1378,6 +1381,12 @@ class HaSeriesDbCard extends HTMLElement {
   }
 
   async _openSeries(seriesId) {
+    // Scroll-Position der Liste merken, die Detailansicht beginnt oben (#11).
+    if (!this._selectedSeriesId) {
+      const body = this.shadowRoot.querySelector(".body");
+      this._listScroll = body ? body.scrollTop : 0;
+      this._scrollOverride = 0;
+    }
     this._selectedSeriesId = seriesId;
     this._detail = null;
     this._overviewExpanded = false;
@@ -1582,7 +1591,10 @@ class HaSeriesDbCard extends HTMLElement {
     // sonst immer bei scrollTop 0 - das ließ z.B. das Abhaken einer Folge
     // weit unten in einer langen Liste ganz nach oben springen.
     const oldBody = root.querySelector(".body");
-    const savedScrollTop = oldBody ? oldBody.scrollTop : 0;
+    // Beim Wechsel zwischen Liste und Details gilt stattdessen die Vorgabe.
+    const savedScrollTop =
+      this._scrollOverride !== null ? this._scrollOverride : oldBody ? oldBody.scrollTop : 0;
+    this._scrollOverride = null;
 
     // Den neuen Kartenzustand komplett losgelöst vom Dokument aufbauen (kein
     // einziges Element hängt währenddessen im Shadow-DOM). Das verhindert,
@@ -2363,6 +2375,7 @@ class HaSeriesDbCard extends HTMLElement {
     btn.className = "pill neutral";
     btn.textContent = this._t("back");
     btn.addEventListener("click", onClick || (() => {
+      this._scrollOverride = this._listScroll;
       this._selectedSeriesId = null;
       this._detail = null;
       this._render();
